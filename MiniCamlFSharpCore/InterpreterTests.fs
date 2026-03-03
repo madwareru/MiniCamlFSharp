@@ -13,6 +13,7 @@ open mini_caml_fsharp_core.Assoc
 open mini_caml_fsharp_core.Inlining
 open mini_caml_fsharp_core.ConstFolding
 open mini_caml_fsharp_core.Elimination
+open mini_caml_fsharp_core.CommonSubElim
 open mini_caml_fsharp_core.ClosureRepresentationConv
 open mini_caml_fsharp_core.CmmConv
 open mini_caml_fsharp_core.InterpreterShared
@@ -258,6 +259,8 @@ let testAllReprInterpretation () =
             let e' = e' |> Assoc.f
             let e' = e' |> Inlining.f 45
             let e' = e' |> ConstFolding.f
+            let e' = e' |> Elimination.f
+            let e' = e' |> CommonSubElim.f
             let e' = e' |> Elimination.f
             if e = e' then e' else iter (n - 1) e'
 
