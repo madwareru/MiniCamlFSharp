@@ -8,6 +8,7 @@ using Assoc = mini_caml_fsharp_core.Assoc.Assoc;
 using Inlining = mini_caml_fsharp_core.Inlining.Inlining;
 using ConstFolding = mini_caml_fsharp_core.ConstFolding.ConstFolding;
 using Elimination = mini_caml_fsharp_core.Elimination.Elimination;
+using CommonSubElim = mini_caml_fsharp_core.CommonSubElim.CommonSubElim;
 using Interpreter = mini_caml_fsharp_core.KNormInterpreter.KNormInterpreter;
 using Microsoft.AspNetCore.Components;
 using mini_caml_fsharp_core;
@@ -38,6 +39,7 @@ public partial class KNormInterpreter
                 for (var i = 0; i < 100; i++)
                 {
                     var optimized = Elimination.f(ConstFolding.f(Inlining.f(16, Assoc.f(BetaReduction.f(kNorm)))));
+                    optimized = Elimination.f(CommonSubElim.f(optimized));
                     if (optimized.Equals(kNorm))
                         break;
                     kNorm = optimized;
