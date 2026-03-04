@@ -1,7 +1,8 @@
-module mini_caml_fsharp_core.GenCTests
+module mini_caml_fsharp_core.CodeGenTests
 
 open Microsoft.FSharp.Core
 open NUnit.Framework
+open mini_caml_fsharp_core.ResourceUtility
 open mini_caml_fsharp_core.GenShared
 open mini_caml_fsharp_core.GenC
 open mini_caml_fsharp_core.GenCSharp
@@ -84,14 +85,15 @@ let testGenC () =
     for test_name, output_type in tests do
         let c_file_path = Path.GetFullPath(Path.Combine("GenCTests", $"{test_name}.c"))
         let exe_file_path = Path.GetFullPath(Path.Combine("GenCTests", $"{test_name}.exe"))
-        let output_expected_path =
+        
+        let output_expected_res_name =
             match output_type with
-            | Txt -> Path.GetFullPath(Path.Combine("GenCTests", $"{test_name}_output.txt"))
-            | Ppm -> Path.GetFullPath(Path.Combine("GenCTests", $"{test_name}_output.ppm"))
-        let source_path = Path.GetFullPath(Path.Combine("GenCTests", $"{test_name}.sexpr"))
+            | Txt -> $"CodeGenTests.{test_name}_output.txt"
+            | Ppm -> $"CodeGenTests.{test_name}_output.ppm"
+        let source_res_name = $"CodeGenTests.{test_name}.sexpr"
 
-        printfn $"compiling {source_path}"
-        let source = File.ReadAllText(source_path).Replace("\r\n", "\n")
+        printfn $"compiling {source_res_name}"
+        let source = ResourceUtility.read_resource_as_text source_res_name
         let res_text =
             GenShared.pre_gen source { inlining_threshold = 16
                                        optimization_loop_limit = 100
@@ -116,7 +118,7 @@ let testGenC () =
         Assert.AreEqual(0, compilation_result.ExitCode)
 
         let result = executeShellCommand exe_file_path []
-        let output_expected = File.ReadAllText(output_expected_path)
+        let output_expected = ResourceUtility.read_resource_as_text output_expected_res_name
         Assert.AreEqual(0, result.ExitCode)
         Assert.AreEqual(output_expected, result.StandardOutput)
 
@@ -141,20 +143,20 @@ let testGenCSharp () =
     ]
 
     for test_name, output_type in tests do
-        let cs_proj_directory = Path.GetFullPath(Path.Combine("GenCTests", $"{test_name}"))
+        let cs_proj_directory = Path.GetFullPath(Path.Combine("GenCSharpTests", $"{test_name}"))
         if not(Directory.Exists(cs_proj_directory)) then
             Directory.CreateDirectory(cs_proj_directory) |> ignore
         let cs_proj_file_path = Path.Combine(cs_proj_directory, $"{test_name}.csproj")
         let cs_file_path = Path.Combine(cs_proj_directory, "Program.cs")
         
-        let output_expected_path =
+        let output_expected_res_name =
             match output_type with
-            | Txt -> Path.GetFullPath(Path.Combine("GenCTests", $"{test_name}_output.txt"))
-            | Ppm -> Path.GetFullPath(Path.Combine("GenCTests", $"{test_name}_output.ppm"))
-        let source_path = Path.GetFullPath(Path.Combine("GenCTests", $"{test_name}.sexpr"))
-
-        printfn $"compiling {source_path}"
-        let source = File.ReadAllText(source_path).Replace("\r\n", "\n")
+            | Txt -> $"CodeGenTests.{test_name}_output.txt"
+            | Ppm -> $"CodeGenTests.{test_name}_output.ppm"
+        let source_res_name = $"CodeGenTests.{test_name}.sexpr"
+        
+        printfn $"compiling {source_res_name}"
+        let source = ResourceUtility.read_resource_as_text source_res_name
         
         let project_text, cs_text =
             GenShared.pre_gen source { inlining_threshold = 16
@@ -162,7 +164,7 @@ let testGenCSharp () =
                                        typing_rule = Typing.ProgramShouldReturnUnit }
             |> GenCSharp.f test_name
 
-        printfn $"csharp generation is complete"
+        printfn "csharp generation is complete"
         printfn $"writing csproj content to {cs_proj_file_path}"
         File.WriteAllText(cs_proj_file_path, project_text)
         
@@ -178,6 +180,6 @@ let testGenCSharp () =
         Assert.AreEqual(0, compilation_result.ExitCode)
 
         let result = executeShellCommand "dotnet" ["run"; "-c"; "Release"; "--project"; cs_proj_directory]
-        let output_expected = File.ReadAllText(output_expected_path)
+        let output_expected = ResourceUtility.read_resource_as_text output_expected_res_name
         Assert.AreEqual(0, result.ExitCode)
         Assert.AreEqual(output_expected, result.StandardOutput)

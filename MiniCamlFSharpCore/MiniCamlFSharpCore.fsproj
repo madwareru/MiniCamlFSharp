@@ -57,101 +57,8 @@
         <Compile Include="GenShared.fs" />
         <Compile Include="GenC.fs" />
         <Compile Include="GenCSharp.fs" />
-        <Compile Include="GenCTests.fs" />
+        <Compile Include="CodeGenTests.fs" />
         <Compile Include="Program.fs" />
-    </ItemGroup>
-
-    <ItemGroup>
-        <None Include="GenCTests\tst1.sexpr">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tst1_output.txt">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tst2.sexpr">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tst2_output.txt">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tst3.sexpr">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tst3_output.txt">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tst4.sexpr">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tst4_output.txt">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tst5.sexpr">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tst5_output.txt">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tst6.sexpr">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tst6_output.txt">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tst7.sexpr">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tst7_output.txt">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tst8.sexpr">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tst8_output.txt">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tst9.sexpr">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tst9_output.txt">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tak.sexpr">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\tak_output.txt">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\mandelbrot.sexpr">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\mandelbrot_output.txt">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\loop_idiom.sexpr">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\loop_idiom_output.txt">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\mandelbrot2.sexpr">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\mandelbrot2_output.txt">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\mandelbrot3.sexpr">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\mandelbrot3_output.txt">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\mandelbrot_colored.sexpr">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
-        <None Include="GenCTests\mandelbrot_colored_output.ppm">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </None>
     </ItemGroup>
 
     <ItemGroup>
@@ -169,6 +76,36 @@
       <EmbeddedResource Include="Resources\GenCSharp\header_template.txt" />
       <EmbeddedResource Include="Resources\GenCSharp\std_prelude.txt" />
       <EmbeddedResource Include="Resources\GenCSharp\std_epilogue.txt" />
+      <EmbeddedResource Include="Resources\CodeGenTests\loop_idiom.sexpr" />
+      <EmbeddedResource Include="Resources\CodeGenTests\loop_idiom_output.txt" />
+      <EmbeddedResource Include="Resources\CodeGenTests\mandelbrot.sexpr" />
+      <EmbeddedResource Include="Resources\CodeGenTests\mandelbrot2.sexpr" />
+      <EmbeddedResource Include="Resources\CodeGenTests\mandelbrot2_output.txt" />
+      <EmbeddedResource Include="Resources\CodeGenTests\mandelbrot3.sexpr" />
+      <EmbeddedResource Include="Resources\CodeGenTests\mandelbrot3_output.txt" />
+      <EmbeddedResource Include="Resources\CodeGenTests\mandelbrot_colored.sexpr" />
+      <EmbeddedResource Include="Resources\CodeGenTests\mandelbrot_colored_output.ppm" />
+      <EmbeddedResource Include="Resources\CodeGenTests\mandelbrot_output.txt" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tak.sexpr" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tak_output.txt" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst1.sexpr" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst1_output.txt" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst2.sexpr" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst2_output.txt" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst3.sexpr" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst3_output.txt" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst4.sexpr" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst4_output.txt" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst5.sexpr" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst5_output.txt" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst6.sexpr" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst6_output.txt" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst7.sexpr" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst7_output.txt" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst8.sexpr" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst8_output.txt" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst9.sexpr" />
+      <EmbeddedResource Include="Resources\CodeGenTests\tst9_output.txt" />
     </ItemGroup>
 
 </Project>
