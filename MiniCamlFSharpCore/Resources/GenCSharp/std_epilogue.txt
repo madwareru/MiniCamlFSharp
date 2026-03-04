@@ -1,0 +1,5 @@
+public static class Program {
+    public static void Main() {
+        TopLevel.min_caml_entry_point();
+    }
+}

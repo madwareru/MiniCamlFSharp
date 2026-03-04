@@ -1,0 +1,180 @@
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+typedef enum min_caml_tag {
+    UNIT_TAG,
+    INT_TAG,
+    FLOAT_TAG,
+    MEMORY_TAG,
+    FUNCTION_PTR_TAG
+} tag_t;
+typedef enum min_caml_unit { UNIT } u_t;
+
+struct min_caml_value;
+typedef struct min_caml_memory {
+    struct min_caml_value * v;
+    int64_t length;
+} mem_t;
+
+typedef struct min_caml_value {
+    tag_t tag;
+    union {
+        u_t u;
+        int64_t i;
+        double f;
+        mem_t m;
+        void* f_ptr;
+    };
+} v_t;
+static v_t min_caml_make_unit() {
+    v_t res = { .tag = UNIT_TAG, .u = UNIT };
+    return res;
+}
+static v_t min_caml_make_int(int i) {
+    v_t res = { .tag = INT_TAG, .i = i };
+    return res;
+}
+static v_t min_caml_make_float(double f) {
+    v_t res = { .tag = FLOAT_TAG, .f = f };
+    return res;
+}
+static v_t min_caml_make_f_ptr(void* f_ptr) {
+    v_t res = { .tag = FUNCTION_PTR_TAG, .f_ptr = f_ptr };
+    return res;
+}
+static v_t min_caml_alloc_vector(v_t count) {
+    if (count.i <= 0) {
+        printf("can't allocate vector with size <= 0");
+        exit(-1);
+    }
+
+    v_t* res_v = (v_t*) malloc(sizeof(v_t) * (size_t) count.i);
+    if (!res_v) {
+        printf("failed to allocate vector, die in panic, see ya!\n");
+        exit(-1);
+    }
+
+    v_t v = min_caml_make_unit();
+    mem_t mem = { .length = count.i, .v = res_v };
+    v_t res = { .tag = MEMORY_TAG, .m = mem };
+    for(int64_t i = 0; i < count.i; i++) {
+        res.m.v[i] = v;
+    }
+    return res;
+}
+static v_t min_caml_clone(v_t v) {
+    if (v.tag != MEMORY_TAG)
+        return v;
+
+    v_t count = min_caml_make_int(v.m.length);
+    v_t res = min_caml_alloc_vector(count);
+    for(int64_t i = 0; i < v.m.length; i++) {
+        res.m.v[i] = min_caml_clone(v.m.v[i]);
+    }
+    return res;
+}
+static v_t min_caml_create_array(v_t count, v_t v) {
+    v_t res = min_caml_alloc_vector(count);
+    for(int64_t i = 0; i < count.i; i++) {
+        res.m.v[i] = min_caml_clone(v);
+    }
+    return res;
+}
+static v_t min_caml_create_float_array(v_t count, v_t v) {
+    v_t res = min_caml_alloc_vector(count);
+    for(int64_t i = 0; i < count.i; i++) {
+        res.m.v[i].tag = FLOAT_TAG;
+        res.m.v[i].f = v.f;
+    }
+    return res;
+}
+static v_t min_caml_float_of_int(v_t v) {
+    v_t res = min_caml_make_float((double) v.i);
+    return res;
+}
+static v_t min_caml_int_of_float(v_t v)  {
+    v_t res = min_caml_make_int((int64_t) v.f);
+    return res;
+}
+static v_t min_caml_print_int(v_t v) {
+    printf("%lld", v.i);
+    return min_caml_make_unit();
+}
+static v_t min_caml_print_int_ln(v_t v) {
+    printf("%lld\n", v.i);
+    return min_caml_make_unit();
+}
+static v_t min_caml_print_float(v_t v) {
+    printf("%f", v.f);
+    return min_caml_make_unit();
+}
+static v_t min_caml_print_float_ln(v_t v) {
+    printf("%f\n", v.f);
+    return min_caml_make_unit();
+}
+static v_t min_caml_print_bool(v_t v) {
+    if (v.i) {
+        printf("true");
+    } else {
+        printf("false");
+    }
+    return min_caml_make_unit();
+}
+static v_t min_caml_print_bool_ln(v_t v) {
+    if (v.i) {
+        printf("true\n");
+    } else {
+        printf("false\n");
+    }
+    return min_caml_make_unit();
+}
+static v_t min_caml_print_ln(v_t v_unused) {
+    printf("\n");
+    return min_caml_make_unit();
+}
+static v_t min_caml_print_tab(v_t v_unused) {
+    printf("\t");
+    return min_caml_make_unit();
+}
+static v_t min_caml_put_char(v_t v) {
+    putchar((char)(v.i & 0xFF));
+    return min_caml_make_unit();
+}
+static v_t min_caml_less_eq(v_t lhs, v_t rhs) {
+    switch(lhs.tag) {
+        case UNIT_TAG:
+            return min_caml_make_int(1);
+        case INT_TAG:
+            return min_caml_make_int(lhs.i <= rhs.i ? 1 : 0);
+        case FLOAT_TAG:
+            return min_caml_make_int(lhs.f <= rhs.f ? 1 : 0);
+        case FUNCTION_PTR_TAG:
+            return min_caml_make_int(lhs.f_ptr == rhs.f_ptr ? 1 : 0);
+        default:
+            for(int64_t i = 0; i < lhs.m.length; i++) {
+                v_t r = min_caml_less_eq(lhs.m.v[i], rhs.m.v[i]);
+                if (!r.i)
+                    return r;
+            }
+            return min_caml_make_int(1);
+    }
+}
+static v_t min_caml_eq(v_t lhs, v_t rhs) {
+    switch(lhs.tag) {
+        case UNIT_TAG:
+            return min_caml_make_int(1);
+        case INT_TAG:
+            return min_caml_make_int(lhs.i == rhs.i ? 1 : 0);
+        case FLOAT_TAG:
+            return min_caml_make_int(lhs.f == rhs.f ? 1 : 0);
+        case FUNCTION_PTR_TAG:
+            return min_caml_make_int(lhs.f_ptr == rhs.f_ptr ? 1 : 0);
+        default:
+            for(int64_t i = 0; i < lhs.m.length; i++) {
+                v_t r = min_caml_eq(lhs.m.v[i], rhs.m.v[i]);
+                if (!r.i)
+                    return r;
+            }
+            return min_caml_make_int(1);
+    }
+}
