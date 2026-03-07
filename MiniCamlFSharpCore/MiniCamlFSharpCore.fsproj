@@ -12,6 +12,7 @@
 
     <ItemGroup>
         <Compile Include="ResourceUtility.fs" />
+        <Compile Include="Document.fs" />
         <Compile Include="ParserCombinators.fs" />
         <Compile Include="SExpr.fs" />
         <Compile Include="SExprTests.fs" />
