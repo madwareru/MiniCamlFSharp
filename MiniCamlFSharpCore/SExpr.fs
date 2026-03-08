@@ -1,33 +1,17 @@
 module mini_caml_fsharp_core.SExpr
 
+open System.Collections.Generic
 open Microsoft.FSharp.Core
 open mini_caml_fsharp_core.ParserCombinators
 open mini_caml_fsharp_core.Document
 
 module SExpr =
     type SExpr =
-        | SExprInt of int64 * int64
-        | SExprBool of int64 * bool
-        | SExprFloat of int64 * double
-        | SExprId of int64 * char list
-        | SExprList of int64 * SExpr list
-    
-    /// Используется в тестах 
-    type SExprLight =
-        | SExprLightInt of int64
-        | SExprLightBool of bool
-        | SExprLightFloat of double
-        | SExprLightId of char list
-        | SExprLightList of SExprLight list
-        
-    let rec drop_id =
-        function
-        | SExprInt(_, i) -> SExprLightInt i
-        | SExprFloat(_, f) -> SExprLightFloat f
-        | SExprBool(_, b) -> SExprLightBool b
-        | SExprId(_, ident) -> SExprLightId ident
-        | SExprList(_, l) -> SExprLightList (l |> List.map drop_id)
-
+        | SExprInt of int64
+        | SExprBool of bool
+        | SExprFloat of double
+        | SExprId of char list
+        | SExprList of SExpr list
     type Token =
         | LParenToken
         | RParenToken
@@ -112,45 +96,27 @@ module SExpr =
 
         makeParser lex_init
         
-    let mutable id_counter = 0
-        
     let parse_doc (doc : Document) =
         let text_elements = doc |> Document.enumerate
-        let mutable pos_map = Map.empty
+        let mutable pos_map = Dictionary(ReferenceEqualityComparer.Instance)
         let ret node start_pos end_pos =
             let (start_pos, _), (_, end_pos) = start_pos, end_pos
-            match node with
-            | SExprBool(id, _)
-            | SExprInt(id, _)
-            | SExprFloat(id, _)
-            | SExprId(id, _)
-            | SExprList(id, _) ->
-                pos_map <- pos_map.Add(id, (start_pos, end_pos))
+            pos_map.Add(node, (start_pos, end_pos))
             node
         
         let rec parse' s =
             match lex_from_doc s with
             | Some(pos, LParenToken), rest -> parse_list pos id rest
-            | Some(pos, IdToken id), rest ->
-                id_counter <- id_counter + 1
-                ret (SExprId (id_counter, id)) pos pos, rest
-            | Some(pos, IntToken i), rest ->
-                id_counter <- id_counter + 1
-                ret (SExprInt (id_counter, i)) pos pos, rest
-            | Some(pos, FloatToken f), rest ->
-                id_counter <- id_counter + 1
-                ret (SExprFloat (id_counter, f)) pos pos, rest
-            | Some(pos, BoolToken b), rest ->
-                id_counter <- id_counter + 1
-                ret (SExprBool (id_counter, b)) pos pos, rest
+            | Some(pos, IdToken id), rest -> ret (SExprId id) pos pos, rest
+            | Some(pos, IntToken i), rest -> ret (SExprInt i) pos pos, rest
+            | Some(pos, FloatToken f), rest -> ret (SExprFloat f) pos pos, rest
+            | Some(pos, BoolToken b), rest -> ret (SExprBool b) pos pos, rest
             | Some(pos, RParenToken), _ -> failwith "ill formed data! Expected Atom or LParen, but got RParen"
             | None, _ -> failwith "ill formed data! Expected Atom or LParen, but got nothing"
 
         and parse_list start_pos cont s =
             match lex_from_doc s with
-            | Some(pos, RParenToken), rest ->
-                id_counter <- id_counter + 1
-                ret (SExprList(id_counter, cont [])) start_pos pos, rest
+            | Some(pos, RParenToken), rest -> ret (SExprList(cont [])) start_pos pos, rest
             | _ ->
                 let x, rest = parse' s
                 parse_list start_pos (cont << (fun xs -> x :: xs)) rest

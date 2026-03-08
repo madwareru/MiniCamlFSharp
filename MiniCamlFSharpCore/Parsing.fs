@@ -13,23 +13,20 @@ module Parsing =
 
     let rec private parse_bindings =
         function
-        | [ SExpr.SExprId(id, binding) ] -> [ add_typ binding ]
-        | SExpr.SExprId(id, binding) :: rest -> add_typ binding :: parse_bindings rest
+        | [ SExpr.SExprId binding ] -> [ add_typ binding ]
+        | SExpr.SExprId binding :: rest -> add_typ binding :: parse_bindings rest
         | _ -> failwith "Failed to parse bindings in let tuple expression"
 
     let rec private parse_t =
         function
-        | SExpr.SExprId(id, [ 'i' ]) -> Type.IntType
-        | SExpr.SExprId(id, [ 'b' ]) -> Type.BoolType
-        | SExpr.SExprId(id, [ 'f' ]) -> Type.FloatType
-        | SExpr.SExprId(id, [ 'u' ]) -> Type.UnitType
-        | SExpr.SExprId(id, [ '_' ]) -> Type.gen_empty ()
-        | SExpr.SExprList(id, [ SExpr.SExprId(_, [ '['; ']' ]); t ]) -> Type.ArrayType <| parse_t t
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ ',' ]) :: ts) -> Type.TupleType(ts |> List.map parse_t)
-        | SExpr.SExprList(id,
-            [ SExpr.SExprId(_, [ 'f'; 'n' ])
-              SExpr.SExprList(_, arg_types)
-              SExpr.SExprId(_, [ '-'; '>' ]); ret_type ]) ->
+        | SExpr.SExprId [ 'i' ] -> Type.IntType
+        | SExpr.SExprId [ 'b' ] -> Type.BoolType
+        | SExpr.SExprId [ 'f' ] -> Type.FloatType
+        | SExpr.SExprId [ 'u' ] -> Type.UnitType
+        | SExpr.SExprId [ '_' ] -> Type.gen_empty ()
+        | SExpr.SExprList [ SExpr.SExprId [ '['; ']' ]; t ] -> Type.ArrayType <| parse_t t
+        | SExpr.SExprList(SExpr.SExprId [ ',' ] :: ts) -> Type.TupleType(ts |> List.map parse_t)
+        | SExpr.SExprList [ SExpr.SExprId [ 'f'; 'n' ]; SExpr.SExprList arg_types; SExpr.SExprId [ '-'; '>' ]; ret_type ] ->
             let arg_types = arg_types |> List.map parse_t
             let ret_type = ret_type |> parse_t
             Type.FunType(arg_types, ret_type)
@@ -53,105 +50,104 @@ module Parsing =
 
     and private p_expr s_expr =
         match s_expr with
-        | SExpr.SExprId(id, ident) -> Syntax.VarNode(make_id ident)
-        | SExpr.SExprList(id, []) -> Syntax.UnitNode
-        | SExpr.SExprBool(id, b) -> Syntax.BoolNode b
-        | SExpr.SExprInt(id, i) -> Syntax.IntNode i
-        | SExpr.SExprFloat(id, f) -> Syntax.FloatNode f
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ 'c'; 'l'; 'o'; 'n'; 'e'; '!' ]) :: exs) ->
+        | SExpr.SExprId id -> Syntax.VarNode(make_id id)
+        | SExpr.SExprList [] -> Syntax.UnitNode
+        | SExpr.SExprBool b -> Syntax.BoolNode b
+        | SExpr.SExprInt i -> Syntax.IntNode i
+        | SExpr.SExprFloat f -> Syntax.FloatNode f
+        | SExpr.SExprList(SExpr.SExprId [ 'c'; 'l'; 'o'; 'n'; 'e'; '!' ] :: exs) ->
             match exs with
             | [ e ] -> Syntax.CloneNode <| p_expr e
             | _ -> fail_form "clone!" exs
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ 'n'; 'o'; 't' ]) :: exs) ->
+        | SExpr.SExprList(SExpr.SExprId [ 'n'; 'o'; 't' ] :: exs) ->
             match exs with
-            | [ SExpr.SExprBool(_, b) ] -> Syntax.BoolNode <| not b
+            | [ SExpr.SExprBool b ] -> Syntax.BoolNode <| not b
             | [ e ] -> Syntax.NotNode <| p_expr e
             | _ -> fail_form "not" exs
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ '-' ]) :: exs) ->
+        | SExpr.SExprList(SExpr.SExprId [ '-' ] :: exs) ->
             match exs with
-            | [ SExpr.SExprInt(_, i) ] -> Syntax.IntNode -i
+            | [ SExpr.SExprInt i ] -> Syntax.IntNode -i
             | [ e ] -> Syntax.NegNode <| p_expr e
             | x :: xs when not xs.IsEmpty -> xs |> List.fold (mk_reducer Syntax.SubNode p_expr) (p_expr x)
             | _ -> fail_form "-" exs
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ '-'; '.' ]) :: exs) ->
+        | SExpr.SExprList(SExpr.SExprId [ '-'; '.' ] :: exs) ->
             match exs with
-            | [ SExpr.SExprFloat(_, f) ] -> Syntax.FloatNode -f
+            | [ SExpr.SExprFloat f ] -> Syntax.FloatNode -f
             | [ e ] -> Syntax.FNegNode <| p_expr e
             | x :: xs when not xs.IsEmpty -> xs |> List.fold (mk_reducer Syntax.FSubNode p_expr) (p_expr x)
             | _ -> fail_form "-." exs
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ '+' ]) :: exs) -> exs |> p_vararg "+" Syntax.AddNode
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ '+'; '.' ]) :: exs) -> exs |> p_vararg "+." Syntax.FAddNode
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ '*'; '.' ]) :: exs) -> exs |> p_vararg "*." Syntax.FMulNode
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ '/'; '.' ]) :: exs) -> exs |> p_vararg "/." Syntax.FDivNode
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ 'o'; 'r'; '-'; 'e'; 'l'; 's'; 'e' ]) :: exs) ->
+        | SExpr.SExprList(SExpr.SExprId [ '+' ] :: exs) -> exs |> p_vararg "+" Syntax.AddNode
+        | SExpr.SExprList(SExpr.SExprId [ '+'; '.' ] :: exs) -> exs |> p_vararg "+." Syntax.FAddNode
+        | SExpr.SExprList(SExpr.SExprId [ '*'; '.' ] :: exs) -> exs |> p_vararg "*." Syntax.FMulNode
+        | SExpr.SExprList(SExpr.SExprId [ '/'; '.' ] :: exs) -> exs |> p_vararg "/." Syntax.FDivNode
+        | SExpr.SExprList(SExpr.SExprId [ 'o'; 'r'; '-'; 'e'; 'l'; 's'; 'e' ] :: exs) ->
             exs
             |> p_vararg "or-else" (fun (l, r) -> Syntax.IfNode(l, Syntax.BoolNode true, r))
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ 'a'; 'n'; 'd'; '-'; 't'; 'h'; 'e'; 'n' ]) :: exs) ->
+        | SExpr.SExprList(SExpr.SExprId [ 'a'; 'n'; 'd'; '-'; 't'; 'h'; 'e'; 'n' ] :: exs) ->
             exs
             |> p_vararg "and-then" (fun (l, r) -> Syntax.IfNode(Syntax.NotNode(l), Syntax.BoolNode false, r))
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ '=' ]) :: exs) -> exs |> p_bin "=" Syntax.EqNode
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ '<'; '>' ]) :: exs) ->
+        | SExpr.SExprList(SExpr.SExprId [ '=' ] :: exs) -> exs |> p_bin "=" Syntax.EqNode
+        | SExpr.SExprList(SExpr.SExprId [ '<'; '>' ] :: exs) ->
             exs |> p_bin "<>" (fun (lhs, rhs) -> Syntax.NotNode(Syntax.EqNode(lhs, rhs)))
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ '<' ]) :: exs) ->
+        | SExpr.SExprList(SExpr.SExprId [ '<' ] :: exs) ->
             exs |> p_bin "<" (fun (lhs, rhs) -> Syntax.NotNode(Syntax.LENode(rhs, lhs)))
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ '>' ]) :: exs) ->
+        | SExpr.SExprList(SExpr.SExprId [ '>' ] :: exs) ->
             exs |> p_bin ">" (fun (lhs, rhs) -> Syntax.NotNode(Syntax.LENode(lhs, rhs)))
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ '<'; '=' ]) :: exs) -> exs |> p_bin "<=" Syntax.LENode
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ '>'; '=' ]) :: exs) ->
+        | SExpr.SExprList(SExpr.SExprId [ '<'; '=' ] :: exs) -> exs |> p_bin "<=" Syntax.LENode
+        | SExpr.SExprList(SExpr.SExprId [ '>'; '=' ] :: exs) ->
             exs |> p_bin ">=" (fun (lhs, rhs) -> Syntax.LENode(rhs, lhs))
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ 'n'; 'e'; 'w'; '['; ']' ]) :: exs) -> exs |> p_bin "new[]" Syntax.ArrayNode
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ 'g'; 'e'; 't'; '['; ']' ]) :: exs) -> exs |> p_bin "get[]" Syntax.GetNode
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ 's'; 'e'; 't'; '['; ']' ]) :: exs) ->
+        | SExpr.SExprList(SExpr.SExprId [ 'n'; 'e'; 'w'; '['; ']' ] :: exs) -> exs |> p_bin "new[]" Syntax.ArrayNode
+        | SExpr.SExprList(SExpr.SExprId [ 'g'; 'e'; 't'; '['; ']' ] :: exs) -> exs |> p_bin "get[]" Syntax.GetNode
+        | SExpr.SExprList(SExpr.SExprId [ 's'; 'e'; 't'; '['; ']' ] :: exs) ->
             match exs with
-            | [ a; i; SExpr.SExprId(_, [ '<'; '-' ]); e ] -> Syntax.PutNode(p_expr a, p_expr i, p_expr e)
+            | [ a; i; SExpr.SExprId [ '<'; '-' ]; e ] -> Syntax.PutNode(p_expr a, p_expr i, p_expr e)
             | _ -> fail_form "set[]" exs
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ ',' ]) :: args) ->
+        | SExpr.SExprList(SExpr.SExprId [ ',' ] :: args) ->
             match args with
             | [] -> fail_form "," args
             | _ -> Syntax.TupleNode(args |> List.map p_expr)
-        | SExpr.SExprList(id,
-            [ SExpr.SExprId(_, [ 'i'; 'f' ])
-              cond
-              SExpr.SExprId(_, [ 't'; 'h'; 'e'; 'n' ])
-              then_e
-              SExpr.SExprId(_, [ 'e'; 'l'; 's'; 'e' ])
-              else_e ]) -> Syntax.IfNode(p_expr cond, p_expr then_e, p_expr else_e)
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ 'i'; 'f' ]) :: _) -> failwith "incorrect 'if' form found"
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ 'l'; 'e'; 't' ]) :: exs) ->
+        | SExpr.SExprList [ SExpr.SExprId [ 'i'; 'f' ]
+                            cond
+                            SExpr.SExprId [ 't'; 'h'; 'e'; 'n' ]
+                            then_e
+                            SExpr.SExprId [ 'e'; 'l'; 's'; 'e' ]
+                            else_e ] -> Syntax.IfNode(p_expr cond, p_expr then_e, p_expr else_e)
+        | SExpr.SExprList(SExpr.SExprId [ 'i'; 'f' ] :: _) -> failwith "incorrect 'if' form found"
+        | SExpr.SExprList(SExpr.SExprId [ 'l'; 'e'; 't' ] :: exs) ->
             match exs with
-            | [ SExpr.SExprId(_, binding); SExpr.SExprId(_, [ '=' ]); e; SExpr.SExprId(_, [ 'i'; 'n' ]); cont ] ->
+            | [ SExpr.SExprId binding; SExpr.SExprId [ '=' ]; e; SExpr.SExprId [ 'i'; 'n' ]; cont ] ->
                 let binding = add_typ binding
                 let e = p_expr e
                 let cont = p_expr cont
                 Syntax.LetNode(binding, e, cont)
-            | [ SExpr.SExprId(_, binding)
-                SExpr.SExprId(_, [ ':' ])
+            | [ SExpr.SExprId binding
+                SExpr.SExprId [ ':' ]
                 annot
-                SExpr.SExprId(_, [ '=' ])
+                SExpr.SExprId [ '=' ]
                 e
-                SExpr.SExprId(_, [ 'i'; 'n' ])
+                SExpr.SExprId [ 'i'; 'n' ]
                 cont ] ->
                 let binding = (make_id binding, parse_t annot)
                 let e = p_expr e
                 let cont = p_expr cont
                 Syntax.LetNode(binding, e, cont)
-            | [ SExpr.SExprList(_, [ SExpr.SExprId(_, [ ',' ]) ]); SExpr.SExprId(_, [ '=' ]); _; SExpr.SExprId(_, [ 'i'; 'n' ]); _ ] ->
+            | [ SExpr.SExprList [ SExpr.SExprId [ ',' ] ]; SExpr.SExprId [ '=' ]; _; SExpr.SExprId [ 'i'; 'n' ]; _ ] ->
                 failwith "deconstruction of a tuple with 0 elements are not supported"
-            | [ SExpr.SExprList(_, SExpr.SExprId(_, [ ',' ]) :: bindings)
-                SExpr.SExprId(_, [ '=' ])
+            | [ SExpr.SExprList(SExpr.SExprId [ ',' ] :: bindings)
+                SExpr.SExprId [ '=' ]
                 e
-                SExpr.SExprId(_, [ 'i'; 'n' ])
+                SExpr.SExprId [ 'i'; 'n' ]
                 cont ] ->
                 let bindings = parse_bindings bindings
                 let e = p_expr e
                 let cont = p_expr cont
                 Syntax.LetTuple(bindings, e, cont)
-            | [ SExpr.SExprList(_, SExpr.SExprId(_, [ ',' ]) :: bindings)
-                SExpr.SExprId(_, [ ':' ])
-                SExpr.SExprList(_, SExpr.SExprId(_, [ ',' ]) :: binding_ts)
-                SExpr.SExprId(_, [ '=' ])
+            | [ SExpr.SExprList(SExpr.SExprId [ ',' ] :: bindings)
+                SExpr.SExprId [ ':' ]
+                SExpr.SExprList(SExpr.SExprId [ ',' ] :: binding_ts)
+                SExpr.SExprId [ '=' ]
                 e
-                SExpr.SExprId(_, [ 'i'; 'n' ])
+                SExpr.SExprId [ 'i'; 'n' ]
                 cont ] when bindings.Length = binding_ts.Length ->
                 let bindings = parse_bindings bindings
                 let binding_ts = binding_ts |> List.map parse_t
@@ -160,51 +156,51 @@ module Parsing =
                 let cont = p_expr cont
                 Syntax.LetTuple(bindings, e, cont)
             | _ -> failwith "incorrect 'let' form found"
-        | SExpr.SExprList(id, [
-            SExpr.SExprId(_, [ 'l'; 'e'; 't'; '*' ])
-            SExpr.SExprList(_, exs)
-            SExpr.SExprId(_, [ 'i'; 'n' ])
-            cont ]) ->
+        | SExpr.SExprList[
+            SExpr.SExprId [ 'l'; 'e'; 't'; '*' ]
+            SExpr.SExprList(exs)
+            SExpr.SExprId [ 'i'; 'n' ]
+            cont ] ->
             let mutable res = p_expr cont
             for e in exs |> List.rev do
                 match e with
-                | SExpr.SExprList(_,
+                | SExpr.SExprList
                     [
-                        SExpr.SExprId(_, binding)
-                        SExpr.SExprId(_, [ '=' ])
+                        SExpr.SExprId binding
+                        SExpr.SExprId [ '=' ]
                         e
-                    ]) ->
+                    ] ->
                         let binding = add_typ binding
                         let e = p_expr e
                         res <- Syntax.LetNode(binding, e, res)
-                | SExpr.SExprList(_,
+                | SExpr.SExprList
                     [
-                        SExpr.SExprId(_, binding)
-                        SExpr.SExprId(_, [ ':' ])
+                        SExpr.SExprId binding
+                        SExpr.SExprId [ ':' ]
                         annot
-                        SExpr.SExprId(_, [ '=' ])
+                        SExpr.SExprId [ '=' ]
                         e
-                    ]) ->
+                    ] ->
                         let binding = (make_id binding, parse_t annot)
                         let e = p_expr e
                         res <- Syntax.LetNode(binding, e, res)
-                | SExpr.SExprList(_,
+                | SExpr.SExprList
                     [
-                        SExpr.SExprList(_, SExpr.SExprId(_, [ ',' ]) :: bindings)
-                        SExpr.SExprId(_, [ '=' ])
+                        SExpr.SExprList(SExpr.SExprId [ ',' ] :: bindings)
+                        SExpr.SExprId [ '=' ]
                         e
-                    ]) ->
+                    ] ->
                         let bindings = parse_bindings bindings
                         let e = p_expr e
                         res <- Syntax.LetTuple(bindings, e, res)
-                | SExpr.SExprList(_,
+                | SExpr.SExprList
                     [
-                        SExpr.SExprList(_, SExpr.SExprId(_, [ ',' ]) :: bindings)
-                        SExpr.SExprId(_, [ ':' ])
-                        SExpr.SExprList(_, SExpr.SExprId(_, [ ',' ]) :: binding_ts)
-                        SExpr.SExprId(_, [ '=' ])
+                        SExpr.SExprList(SExpr.SExprId [ ',' ] :: bindings)
+                        SExpr.SExprId [ ':' ]
+                        SExpr.SExprList(SExpr.SExprId [ ',' ] :: binding_ts)
+                        SExpr.SExprId [ '=' ]
                         e
-                    ]) ->
+                    ] ->
                         let bindings = parse_bindings bindings
                         let binding_ts = binding_ts |> List.map parse_t
                         let bindings = (bindings, binding_ts) ||> List.map2 (fun a t -> (fst a, t))
@@ -212,12 +208,12 @@ module Parsing =
                         res <- Syntax.LetTuple(bindings, e, res) 
                 | _ -> failwith "incorrect 'let*' form found"
             res
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ 'l'; 'e'; 't'; '-'; 'r'; 'e'; 'c' ]) :: exs) ->
+        | SExpr.SExprList(SExpr.SExprId [ 'l'; 'e'; 't'; '-'; 'r'; 'e'; 'c' ] :: exs) ->
             match exs with
-            | [ SExpr.SExprList(_, SExpr.SExprId(_, name) :: args)
-                SExpr.SExprId(_, [ '=' ])
+            | [ SExpr.SExprList(SExpr.SExprId name :: args)
+                SExpr.SExprId [ '=' ]
                 body
-                SExpr.SExprId(_, [ 'i'; 'n' ])
+                SExpr.SExprId [ 'i'; 'n' ]
                 cont ] ->
                 match args with
                 | [] -> failwith "let-rec with 0 args are not supported"
@@ -231,14 +227,14 @@ module Parsing =
                           body = p_expr body },
                         p_expr cont
                     )
-            | [ SExpr.SExprList(_, SExpr.SExprId(_, name) :: args)
-                SExpr.SExprId(_, [ ':' ])
-                SExpr.SExprList(_, arg_types)
-                SExpr.SExprId(_, [ '-'; '>' ])
+            | [ SExpr.SExprList(SExpr.SExprId name :: args)
+                SExpr.SExprId [ ':' ]
+                SExpr.SExprList arg_types
+                SExpr.SExprId [ '-'; '>' ]
                 ret_type
-                SExpr.SExprId(_, [ '=' ])
+                SExpr.SExprId [ '=' ]
                 body
-                SExpr.SExprId(_, [ 'i'; 'n' ])
+                SExpr.SExprId [ 'i'; 'n' ]
                 cont ] when args.Length = arg_types.Length ->
                 match args with
                 | [] -> failwith "let-rec with 0 args are not supported"
@@ -257,11 +253,11 @@ module Parsing =
                         p_expr cont
                     )
             | _ -> failwith "incorrect 'let-rec' form found"
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ 'λ' ]) :: exs)
-        | SExpr.SExprList(id, SExpr.SExprId(_, [ 'l'; 'a'; 'm' ]) :: exs) ->
+        | SExpr.SExprList(SExpr.SExprId [ 'λ' ] :: exs)
+        | SExpr.SExprList(SExpr.SExprId [ 'l'; 'a'; 'm' ] :: exs) ->
             match exs with
-            | [ SExpr.SExprList(_, args)
-                SExpr.SExprId(_, [ '-'; '>' ])
+            | [ SExpr.SExprList(args)
+                SExpr.SExprId [ '-'; '>' ]
                 body ] ->
                 match args with
                 | [] -> failwith "let-rec with 0 args are not supported"
@@ -279,7 +275,7 @@ module Parsing =
                         Syntax.VarNode call_self_name
                     )
             | _ -> failwith "incorrect 'lam' form found"
-        | SExpr.SExprList(id, SExpr.SExprId(_, ';' :: _) :: es) ->
+        | SExpr.SExprList(SExpr.SExprId(';' :: _) :: es) ->
             let rec unwind =
                 function
                 | [ e ] -> p_expr e
@@ -291,8 +287,8 @@ module Parsing =
                 | _ -> failwith "sequence of 0 statements are not supported"
 
             unwind es
-        | SExpr.SExprList(id, [ _ ]) -> failwith "apply with 0 args are not supported"
-        | SExpr.SExprList(id, foo :: args) ->
+        | SExpr.SExprList [ _ ] -> failwith "apply with 0 args are not supported"
+        | SExpr.SExprList(foo :: args) ->
             let foo = p_expr foo
             let args = args |> List.map p_expr
             Syntax.ApplyNode(foo, args)
