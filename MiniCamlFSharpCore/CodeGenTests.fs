@@ -83,6 +83,10 @@ let testGenC () =
     ]
 
     for test_name, output_type in tests do
+        let test_directory = Path.GetFullPath(Path.Combine("GenCTests"))
+        if not(Directory.Exists(test_directory)) then
+            Directory.CreateDirectory(test_directory) |> ignore
+        
         let c_file_path = Path.GetFullPath(Path.Combine("GenCTests", $"{test_name}.c"))
         let exe_file_path = Path.GetFullPath(Path.Combine("GenCTests", $"{test_name}.exe"))
         

@@ -55,7 +55,7 @@ type Document(filename: string, lines: TextElement array array) =
                 builder <- builder.Append $"%s{line_number_str} | "
                 for TextElement chars in line do
                     if (line_number = start_line) && (column_number = start_column) then
-                        builder <- builder.Append "\x1B[7m"
+                        builder <- builder.Append "\x1B[31m\x1B[7m"
                         
                     for c in chars do
                         builder <- builder.Append c
