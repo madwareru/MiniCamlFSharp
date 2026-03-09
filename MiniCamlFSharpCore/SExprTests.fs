@@ -34,6 +34,9 @@ let testSExprParser () =
                 SExpr.SExprInt 3 ] ]
 
     for source, expected in tests do
-        let doc = Document.make "test.sexpr" source
+        let doc = Document.Make "test.sexpr" source
         let s_expr, pos_map = SExpr.parse_doc doc
         Assert.AreEqual(expected, s_expr)
+        // Проверка на referential equality
+        Assert.IsFalse(pos_map.ContainsKey(SExpr.SExprInt 2))
+        Assert.IsTrue(pos_map.ContainsKey(s_expr))

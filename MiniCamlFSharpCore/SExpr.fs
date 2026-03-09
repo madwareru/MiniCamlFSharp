@@ -48,8 +48,6 @@ module SExpr =
 
         and lex_id start_pos end_pos cont s =
             match s with
-            | (pos, TextElement [c]) :: rest when not (System.Char.IsWhiteSpace(c) || c.Equals('(') || c.Equals(')')) ->
-                lex_id start_pos pos (cont << fun xs -> c :: xs) rest
             | (pos, TextElement chars) :: rest when
                  not (chars |> List.exists (fun c -> System.Char.IsWhiteSpace(c) || c.Equals('(') || c.Equals(')'))) ->
                  lex_id start_pos pos (cont << List.append chars) rest
@@ -97,7 +95,12 @@ module SExpr =
         makeParser lex_init
         
     let parse_doc (doc : Document) =
-        let text_elements = doc |> Document.enumerate
+        let fail_parse span code message =
+            let error_message = doc.GenErrorMessage span code message
+            printfn $"%s{error_message}"
+            failwith "SExpr parsing failed"
+        
+        let text_elements = doc.Enumerate
         let mutable pos_map = Dictionary(ReferenceEqualityComparer.Instance)
         let ret node start_pos end_pos =
             let (start_pos, _), (_, end_pos) = start_pos, end_pos
@@ -111,9 +114,10 @@ module SExpr =
             | Some(pos, IntToken i), rest -> ret (SExprInt i) pos pos, rest
             | Some(pos, FloatToken f), rest -> ret (SExprFloat f) pos pos, rest
             | Some(pos, BoolToken b), rest -> ret (SExprBool b) pos pos, rest
-            | Some(pos, RParenToken), _ -> failwith "ill formed data! Expected Atom or LParen, but got RParen"
-            | None, _ -> failwith "ill formed data! Expected Atom or LParen, but got nothing"
-
+            | Some(pos, RParenToken), _ ->
+                fail_parse pos 1000 "ill formed data! Expected Atom or '(', but got ')'"
+            | None, _ ->
+                fail_parse (Pos(0, 0), Pos(0, 0)) 1001 "ill formed data! Expected Atom or '(', but got nothing"
         and parse_list start_pos cont s =
             match lex_from_doc s with
             | Some(pos, RParenToken), rest -> ret (SExprList(cont [])) start_pos pos, rest
@@ -122,17 +126,23 @@ module SExpr =
                 parse_list start_pos (cont << (fun xs -> x :: xs)) rest
 
         match parse' (Seq.toList text_elements) with
+        | s_expr, [] -> s_expr, pos_map
         | _, garbage when
             garbage
             |> List.exists (
                 fun (_, TextElement(chars)) ->
                     not (chars |> List.exists (fun it -> it |> System.Char.IsWhiteSpace))) ->
-            failwithf $"ill formed data! detected garbage at the end: %A{garbage}"
+            let start_pos, _ = garbage |> List.head
+            let mutable end_pos = start_pos
+            let mutable tl = garbage |> List.tail
+            while not(tl |> List.isEmpty) do
+                let p, _ = tl |> List.head
+                end_pos <- p
+                tl <- tl |> List.tail
+            fail_parse (start_pos, end_pos) 1002 "ill formed data! detected garbage at the end"
         | s_expr, _ -> s_expr, pos_map
 
     let parse s =
-        let doc = Document.make "test.sexpr" s
-        printfn $"%A{(doc |> Document.enumerate) |> Seq.toArray}"
-        
+        let doc = Document.Make "test.sexpr" s        
         let s_expr, _ = parse_doc doc
         s_expr
