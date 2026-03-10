@@ -106,21 +106,36 @@ module SExpr =
             let (start_pos, _), (_, end_pos) = start_pos, end_pos
             pos_map.Add(node, (start_pos, end_pos))
             node
+            
+        let mutable last_pos = (Pos(0, 0), Pos(0, 0))    
         
         let rec parse' s =
             match lex_from_doc s with
-            | Some(pos, LParenToken), rest -> parse_list pos id rest
-            | Some(pos, IdToken id), rest -> ret (SExprId id) pos pos, rest
-            | Some(pos, IntToken i), rest -> ret (SExprInt i) pos pos, rest
-            | Some(pos, FloatToken f), rest -> ret (SExprFloat f) pos pos, rest
-            | Some(pos, BoolToken b), rest -> ret (SExprBool b) pos pos, rest
+            | Some(pos, LParenToken), rest ->
+                last_pos <- pos
+                parse_list pos id rest
+            | Some(pos, IdToken id), rest ->
+                last_pos <- pos
+                ret (SExprId id) pos pos, rest
+            | Some(pos, IntToken i), rest ->
+                last_pos <- pos
+                ret (SExprInt i) pos pos, rest
+            | Some(pos, FloatToken f), rest ->
+                last_pos <- pos
+                ret (SExprFloat f) pos pos, rest
+            | Some(pos, BoolToken b), rest ->
+                last_pos <- pos
+                ret (SExprBool b) pos pos, rest
             | Some(pos, RParenToken), _ ->
+                last_pos <- pos
                 fail_parse pos 1000 "ill formed data! Expected Atom or '(', but got ')'"
             | None, _ ->
-                fail_parse (Pos(0, 0), Pos(0, 0)) 1001 "ill formed data! Expected Atom or '(', but got nothing"
+                fail_parse last_pos 1001 "ill formed data! Expected Atom or '(', but got nothing"
         and parse_list start_pos cont s =
             match lex_from_doc s with
-            | Some(pos, RParenToken), rest -> ret (SExprList(cont [])) start_pos pos, rest
+            | Some(pos, RParenToken), rest ->
+                last_pos <- pos
+                ret (SExprList(cont [])) start_pos pos, rest
             | _ ->
                 let x, rest = parse' s
                 parse_list start_pos (cont << (fun xs -> x :: xs)) rest
