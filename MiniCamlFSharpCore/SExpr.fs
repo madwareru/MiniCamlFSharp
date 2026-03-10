@@ -130,6 +130,8 @@ module SExpr =
                 last_pos <- pos
                 fail_parse pos 1000 "ill formed data! Expected Atom or '(', but got ')'"
             | None, _ ->
+                let _, Pos(line, col) = last_pos
+                last_pos <- (Pos(line, col+1), Pos(line, col+1))
                 fail_parse last_pos 1001 "ill formed data! Expected Atom or '(', but got nothing"
         and parse_list start_pos cont s =
             match lex_from_doc s with

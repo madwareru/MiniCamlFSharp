@@ -64,6 +64,13 @@ type Document(filename: string, lines: TextElement array array) =
                         builder <- builder.Append "\x1B[0m"
                     
                     column_number <- column_number + 1
+                    
+                if (line_number = end_line) && (column_number = end_column) then
+                    // специальный случай где мы ругаемся на EOF, указывая на символ за пределом строки
+                    builder <- builder.Append "\x1B[31m\x1B[7m"
+                    builder <- builder.Append "!!!EOF!!!"
+                    builder <- builder.Append "\x1B[0m"
+                    
                 builder <- builder.AppendLine()
             
             for _ in 0..line_number_length do
