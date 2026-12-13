@@ -1,12 +1,17 @@
-﻿<Router AppAssembly="@typeof(App).Assembly">
+<Router AppAssembly="@typeof(App).Assembly">
     <Found Context="routeData">
         <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
         <FocusOnNavigate RouteData="@routeData" Selector="h1" />
     </Found>
     <NotFound>
-        <PageTitle>Not found</PageTitle>
+        <PageTitle>Страница не найдена</PageTitle>
         <LayoutView Layout="@typeof(MainLayout)">
-            <p role="alert">Sorry, there's nothing at this address.</p>
+            <section class="not-found">
+                <span class="eyebrow">ОШИБКА 404</span>
+                <h1>Такой страницы нет</h1>
+                <p>Возможно, адрес изменился или в ссылке есть опечатка.</p>
+                <a class="btn btn-primary" href="">Вернуться к обзору</a>
+            </section>
         </LayoutView>
     </NotFound>
 </Router>

@@ -1,36 +1,81 @@
-﻿@page "/"
+@page "/"
 
-<PageTitle>Добро пожаловать в игровую комнату языка MiniCamlFSharp!</PageTitle>
+<PageTitle>MiniCaml — лаборатория компилятора</PageTitle>
 
-<h1>Добро пожаловать в игровую комнату языка MiniCamlFSharp!</h1>
-<br/><br/>
+<section class="home-hero">
+    <div class="hero-copy">
+        <span class="eyebrow">ИНТЕРАКТИВНОЕ УЧЕБНОЕ ПОСОБИЕ</span>
+        <h1>Посмотрите, как программа проходит через компилятор.</h1>
+        <p>Изменяйте S-выражения, сравнивайте представления и запускайте код — от первого токена до результата вычисления.</p>
+        <div class="hero-actions">
+            <a class="btn btn-primary" href="SExprParser">Начать с S-выражений <span aria-hidden="true">→</span></a>
+            <a class="btn btn-outline-secondary" href="#compiler-map">Схема компилятора</a>
+        </div>
+        <div class="hero-facts" aria-label="Возможности песочницы">
+            <span>17 примеров</span><span>4 интерактивных этапа</span><span>Без сервера</span>
+        </div>
+    </div>
+    <div class="hero-code-card" aria-label="Пример программы MiniCaml">
+        <div class="code-card-top"><span>fibonacci.sexpr</span><span>MiniCaml</span></div>
+        <pre><code><span class="code-punctuation">(</span><span class="code-keyword">let-rec</span> <span class="code-punctuation">(</span><span class="code-function">fib</span> x<span class="code-punctuation">)</span> =
+  <span class="code-punctuation">(</span><span class="code-keyword">if</span> <span class="code-punctuation">(</span>&lt;= x <span class="code-number">1</span><span class="code-punctuation">)</span>
+    <span class="code-keyword">then</span> <span class="code-number">1</span>
+    <span class="code-keyword">else</span> <span class="code-punctuation">(</span>+ <span class="code-punctuation">(</span><span class="code-function">fib</span> <span class="code-punctuation">(</span>- x <span class="code-number">1</span><span class="code-punctuation">))</span>
+            <span class="code-punctuation">(</span><span class="code-function">fib</span> <span class="code-punctuation">(</span>- x <span class="code-number">2</span><span class="code-punctuation">))))</span>
+<span class="code-keyword">in</span> <span class="code-punctuation">(</span><span class="code-function">fib</span> <span class="code-number">6</span><span class="code-punctuation">))</span></code></pre>
+        <div class="code-card-result"><span>Результат интерпретации</span><strong>Int 13L</strong></div>
+    </div>
+</section>
 
-MiniCamlFSharp это статичестки типизированный функциональный язык программирования с
-синтаксисом, основанном на S-выражениях, написанный на языке F#, главным идейным 
-вдохновителем которого является проект MinCaml на языке OCaml.
-<br/><br/>
+<section class="stage-section" aria-labelledby="stages-title">
+    <div class="section-heading">
+        <div><span class="eyebrow">ПУТЬ ПРОГРАММЫ</span><h2 id="stages-title">От текста к вычислению</h2></div>
+        <p>Один исходник сохраняется при переходах между этапами.</p>
+    </div>
+    <div class="stage-grid">
+        <a class="stage-card" href="SExprParser">
+            <div class="stage-card-top"><span class="stage-card-number">01</span><span class="stage-card-tag">FRONTEND</span></div>
+            <h3>Разберите текст</h3><p>Посмотрите на токены и вложенную структуру S-выражения.</p>
+            <span class="stage-card-link">Открыть этап <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="stage-card" href="ASTParsing">
+            <div class="stage-card-top"><span class="stage-card-number">02</span><span class="stage-card-tag">TYPES</span></div>
+            <h3>Постройте AST</h3><p>Сравните синтаксическое дерево до и после вывода типов.</p>
+            <span class="stage-card-link">Открыть этап <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="stage-card" href="KNorm">
+            <div class="stage-card-top"><span class="stage-card-number">03</span><span class="stage-card-tag">MIDDLE END</span></div>
+            <h3>Следите за KNorm</h3><p>Применяйте девять проходов и наблюдайте за оптимизациями.</p>
+            <span class="stage-card-link">Открыть этап <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="stage-card" href="KNormInterpreter">
+            <div class="stage-card-top"><span class="stage-card-number">04</span><span class="stage-card-tag">EXECUTION</span></div>
+            <h3>Запустите программу</h3><p>Вычислите оптимизированную K-нормальную форму.</p>
+            <span class="stage-card-link">Открыть этап <span aria-hidden="true">→</span></span>
+        </a>
+    </div>
+</section>
 
-Хотя проект разделяет с прародителем многие черты и повторяет многие этапы работы, 
-описанные для него, есть и существенные различия. Так, если MinCaml является очень
-простой версией языка caml и повторяет его синтаксис, в данном проекте намеренно
-избран другой подход, больше располагающий к свободе протипирования новых языковых
-фич через использование S-выражений и разбор абстрактного синтаксиса из них.
-<br/><br/>
+<section class="learning-strip" aria-label="Как работать с песочницей">
+    <div><span>01</span><p><strong>Выберите или напишите</strong>Возьмите готовый пример как отправную точку.</p></div>
+    <div><span>02</span><p><strong>Изменяйте и сравнивайте</strong>Запускайте операции и следите за результатом.</p></div>
+    <div><span>03</span><p><strong>Двигайтесь по конвейеру</strong>Код уже будет ждать на следующем этапе.</p></div>
+</section>
 
-Так же в данном проекте упор сделан на генерацию в высокоуровневые языки программирования,
-такие как C и C#, а так же больше внимания уделено тестированию работы каждого прохода
-компилятора посредством использования определительных интерпретаторов.
-<br/><br/>
-
-На данном сайте можно в интерактивной форме посмотреть на любой этап работы компилятора,
-а так же запустить программы в режиме интерпретации.
-<br/><br/>
-
-Ниже приведена схема работы компилятора со всеми его этапами, которая может помочь быстрее
-найти интересующий раздел на сайте.
-<br/><br/>
-
-<pre class="mermaid">
+<section id="compiler-map" class="compiler-map" aria-labelledby="compiler-map-title">
+    <div class="section-heading">
+        <div><span class="eyebrow">ПОД КАПОТОМ</span><h2 id="compiler-map-title">Как устроен компилятор</h2></div>
+        <p>F# · статическая типизация · генерация C и C#</p>
+    </div>
+    <details class="learning-details">
+        <summary><span>О проекте и полная схема проходов</span><span class="details-meta">Читать дальше</span></summary>
+        <div class="details-content">
+            <p>MiniCamlFSharp — статически типизированный функциональный язык программирования с синтаксисом на основе S-выражений. Компилятор написан на F# и вдохновлён проектом MinCaml на OCaml.</p>
+            <p>Проект разделяет с MinCaml многие этапы работы, но использует S-выражения вместо подмножества синтаксиса ML. Такой подход упрощает прототипирование новых языковых возможностей и разбор абстрактного синтаксиса.</p>
+            <p>Backend'ы генерируют код на C и C#. Для проверки сохранения семантики между проходами в проект включены детерминированные интерпретаторы промежуточных представлений.</p>
+            <p>Схема показывает полный путь компиляции. JavaScript и .NET IL отмечены как планируемые направления; интерактивные страницы песочницы соответствуют реализованным этапам.</p>
+            <div class="mermaid-container">
+                <pre class="mermaid">
 graph TD
     A[Plain Text] -->|Разбор S-выражений| SE[S-выражение]
     SE -->|Разбор AST из S-выражения| B[Нетипизированное AST]:::green
@@ -54,11 +99,15 @@ graph TD
     M --> |todo: генерация в JS| P[Код на языке JavaScript]:::black
     M --> |todo: генерация в .Net IL| Q[Сборка для .Net]:::black
 
-    classDef green fill:#44ee44,stroke:#333,stroke-width:2px,color:black
-    classDef lyme fill:#eeff88,stroke:#333,stroke-width:2px,color:black
-    classDef yellow fill:#ffee00,stroke:#333,stroke-width:2px,color:black
-    classDef orange fill:#ff8800,stroke:#333,stroke-width:2px,color:black
-    classDef gray fill:#666666,stroke:#333,stroke-width:2px,color:white
-    classDef black fill:#000000,stroke:#333,stroke-width:2px,color:white
-</pre>
+    classDef green fill:#d8eee7,stroke:#2e7564,stroke-width:1px,color:#17222d
+    classDef lyme fill:#e6eef4,stroke:#587083,stroke-width:1px,color:#17222d
+    classDef yellow fill:#fff0cf,stroke:#9b783d,stroke-width:1px,color:#17222d
+    classDef orange fill:#f6dcc3,stroke:#9a6540,stroke-width:1px,color:#17222d
+    classDef gray fill:#e2e7eb,stroke:#667782,stroke-width:1px,color:#17222d
+    classDef black fill:#22313f,stroke:#22313f,stroke-width:1px,color:#ffffff
+                </pre>
+            </div>
+        </div>
+    </details>
+</section>
 <MermaidRender Selector="pre.mermaid" />

@@ -26,6 +26,9 @@ public partial class SExprParser : IDisposable
 
     private string ResultStatus => _resultIsError ? "Ошибка" : "Готово";
     private string ResultStatusClass => _resultIsError ? "result-status error" : "result-status success";
+    private string ResultHint => _operation == SExprOperation.Tokenize
+        ? "Лексический анализ разбивает текст на токены, ещё не строя вложенную структуру."
+        : "Синтаксический разбор превращает токены во вложенное S-выражение.";
     private string ResultText => _hasResult
         ? _parsedText
         : "Выберите пример или введите программу, затем нажмите «Разобрать».";

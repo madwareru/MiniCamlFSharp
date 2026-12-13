@@ -1,39 +1,49 @@
 @page "/KNormInterpreter"
 @implements IDisposable
 
-<PageTitle>Интерпретатор</PageTitle>
+<PageTitle>Интерпретатор — MiniCaml</PageTitle>
 
-<div class="container-fluid">
-    <h1>Интерпретатор</h1>
+<div class="workspace-page">
+    <header class="page-heading">
+        <div class="page-kicker"><span class="stage-number">04</span><span>EXECUTION</span></div>
+        <h1>Интерпретатор</h1>
+        <p>Запустите программу после K-нормализации и полного цикла оптимизаций.</p>
+    </header>
+    <div class="workspace-tip"><span><strong>Попробуйте:</strong> измените аргумент Fibonacci или перейдите к предыдущему этапу — исходник сохранится.</span></div>
 
-    В данном демонстрационном окне можно ввести программу и посмотреть на результат её интерпретации в K-нормальной
-    форме после проходов оптимизаций.
-    <br/><br/>
+    <section class="workspace-card" aria-label="Интерактивный интерпретатор KNorm">
+        <div class="workspace-toolbar">
+            <ExamplePicker />
+            <button type="button" class="btn btn-primary run-button" @onclick="Run">Запустить</button>
+        </div>
 
-    <div class="workspace-toolbar">
-        <ExamplePicker />
-        <button type="button" class="btn btn-primary run-button" @onclick="Run">Запустить</button>
-    </div>
-
-    <WorkspacePanels @ref="_panels">
-        <Source>
-            <CodeEditor Value="@Workspace.SourceText" ValueChanged="Workspace.SetSource" RunRequested="Run" />
-        </Source>
-        <Result>
-            <div class="result-heading">
-                <h2>Результат интерпретации</h2>
-                @if (_hasResult)
+        <WorkspacePanels @ref="_panels">
+            <Source>
+                <CodeEditor Value="@Workspace.SourceText" ValueChanged="Workspace.SetSource" RunRequested="Run" />
+            </Source>
+            <Result>
+                <div class="result-heading">
+                    <h2>Результат интерпретации</h2>
+                    @if (_hasResult)
+                    {
+                        <span class="@ResultStatusClass">@ResultStatus</span>
+                    }
+                </div>
+                @if (_resultStale)
                 {
-                    <span class="@ResultStatusClass">@ResultStatus</span>
+                    <p class="stale-message">Показан результат для предыдущей версии кода.</p>
                 }
-            </div>
-            @if (_resultStale)
-            {
-                <p class="stale-message">Показан результат для предыдущей версии кода.</p>
-            }
-            <pre class="result-output" role="@(_resultIsError ? "alert" : null)" aria-live="polite">@ResultText</pre>
-            <aside class="result-hint">Программа проходит K-нормализацию и оптимизации, после чего вычисляется интерпретатором.</aside>
-        </Result>
-    </WorkspacePanels>
+                <pre class="result-output" role="@(_resultIsError ? "alert" : null)" aria-live="polite">@ResultText</pre>
+                <aside class="result-hint">Программа проходит K-нормализацию и оптимизации, после чего вычисляется интерпретатором.</aside>
+            </Result>
+        </WorkspacePanels>
+    </section>
+
+    <details class="learning-details">
+        <summary><span>Что происходит при запуске</span><span class="details-meta">Оптимизации и вычисление</span></summary>
+        <div class="details-content">
+            <p>Исходник последовательно проходит разбор S-выражения, построение AST, вывод типов, K-нормализацию и Alpha-конверсию. Затем компилятор циклически применяет оптимизации, пока представление не перестанет меняться или не будет достигнут лимит итераций.</p>
+            <p>Интерпретатор вычисляет полученную K-нормальную форму и возвращает значение. Это позволяет сравнить поведение программы с представлениями на предыдущих этапах и проверить сохранение семантики.</p>
+        </div>
+    </details>
 </div>
-<MermaidRender Selector="pre.mermaid" />

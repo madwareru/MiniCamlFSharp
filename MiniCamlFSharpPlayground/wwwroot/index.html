@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MiniCamlFSharpPlayground</title>
+    <meta name="description" content="Интерактивная лаборатория компилятора MiniCamlFSharp: S-выражения, AST, типы, KNorm и интерпретатор." />
+    <meta name="theme-color" content="#202a35" />
+    <title>MiniCaml — лаборатория кода</title>
     <base href="/" />
     <link rel="stylesheet" href="css/bootstrap/bootstrap.min.css" />
     <link rel="stylesheet" href="css/app.css" />
@@ -14,7 +16,7 @@
 
 <body>
     <div id="app">
-        <svg class="loading-progress">
+        <svg class="loading-progress" role="status" aria-label="Загрузка песочницы">
             <circle r="40%" cx="50%" cy="50%" />
             <circle r="40%" cx="50%" cy="50%" />
         </svg>
@@ -22,9 +24,9 @@
     </div>
 
     <div id="blazor-error-ui">
-        An unhandled error has occurred.
-        <a href="" class="reload">Reload</a>
-        <a class="dismiss">🗙</a>
+        Произошла непредвиденная ошибка.
+        <a href="" class="reload">Перезагрузить</a>
+        <a class="dismiss" aria-label="Закрыть сообщение">&times;</a>
     </div>
     <script src="_framework/blazor.webassembly.js"></script>
 </body>

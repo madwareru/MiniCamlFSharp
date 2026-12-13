@@ -1,118 +1,89 @@
 @page "/KNorm"
 @implements IDisposable
 
-<PageTitle>К-нормальная форма</PageTitle>
+<PageTitle>K-нормальная форма — MiniCaml</PageTitle>
 
-<div class="container-fluid">
-    <h1>К-нормальная форма</h1>
+<div class="workspace-page">
+    <header class="page-heading">
+        <div class="page-kicker"><span class="stage-number">03</span><span>MIDDLE END</span></div>
+        <h1>K-нормальная форма</h1>
+        <p>Разберите вычисления на простые связывания и проследите, как оптимизации меняют представление.</p>
+    </header>
+    <div class="workspace-tip"><span><strong>Попробуйте:</strong> применяйте проходы по очереди и сравнивайте результат с предыдущей версией.</span></div>
 
-    <pre class="mermaid">
-        graph LR
-            A[Типизированное AST] -->|K-нормализация| B[KNorm]:::gray
-            B -->|Alpha-конверсия| C[KNorm]:::gray
-            C -->|Beta-редукция| D[KNorm]:::gray
-            D -->|Реассоциирование| E[KNorm]:::gray
-            E -->|Встраивание| F[KNorm]:::gray
-            F -->|Сворачивание констант| G[KNorm]:::gray
-            G -->|Удаление мёртвого кода| H[KNorm]:::gray
-            H -->|Устранение повторяющихся подвыражений| I[KNorm]:::gray
-            I -->|Удаление мёртвого кода| C[KNorm]:::gray
-            C -->|После всех оптимизаций| J[Оптимизированное KNorm]:::black
-        classDef black fill:#000000,stroke:#333,stroke-width:2px,color:white
-        classDef gray fill:#888888,stroke:#333,stroke-width:2px,color:black
-    </pre>
-
-    После стадии синтаксического разбора и вывода типов компилятор переводит код
-    из представления в виде дерева абстрактного синтаксиса в так называемую K-нормальную форму.
-    Ключевой чертой данного представления является то, что любые сложные вычисления оперируют
-    только значениями из переменных, то есть убирается вложенность выражений посредством связывания
-    промежуточных вычислений с временными переменными. Помимо этого, так же в данном представлении
-    полностью устраняются значения булевого типа, они превращаются в целочисленные, а операция ветвления
-    приводится к двум возможным операциям с проверкой операндов на равенство или на меньше или равно.
-    <br/><br/>
-
-    Такое представление очень удобно для оптимизаций и по факту все оптимизации оперируют именно этим
-    предствалением.
-    <br/><br/>
-
-    После K-нормализации код подвергается Alpha-конверсии (убираются все затенения имён, вместо старых
-    имён подставляются имена с уникальным числовым суффиксом.
-    <br/><br/>
-
-    После Alpha-конверсии циклически (пока не исчерпается лимит или не
-    будет достигнуто состояние когда код не меняется) запускаются проходы Beta-редукции,
-    затем реассоциирования вложенных let выражений, затем инлайнинга вызовов функций, затем сворачивания
-    констант, затем устранения мёртвого кода.
-    <br/><br/>
-
-    Beta-редукция осуществляет подстановку <code>(y |=> x)</code> для выражений вида
-    <code>(let y = x in some_expr_with_y)</code>
-    <br/><br/>
-
-    Операция реассоциирования превращает выражения вида
-    <code>(let x = (let y = (let z = 1) in z + 1) in y + 1) in x)</code>
-    в выражения вида <code>(let z = 1 in (let y = z + 1 in (let x = y + 1 in x)))</code>
-    <br/><br/>
-
-    Операция встраивания вызовов функций встраивает тело коротких функций непосредственно в код, при этом имена из
-    тела этих функций снова проходят Alpha-конверсию для сохранения инварианта уникальных имён
-    <br/><br/>
-
-    Свёртывание констант сворачивает значения выражений, переменным из которых присвоено коснтантное значение до
-    единственной константы, а так же удаляет мёртвые ветки в ветвлениях где условие является константой времени
-    компиляции
-    <br/><br/>
-
-    Удаление мёртвого кода устраняет связывания имён, которые не используются в коде. Это довольно частая ситуация
-    после работы других оптимизаций, и можно даже сказать, что целью оптимизаций является порождение как можно большего
-    количества мёртвого кода.
-    <br/><br/>
-
-    Устранение повторяющихся подвыражений заменяет повторяющиеся одинаковые выражения на одно единственное. Эта
-    оптимизация позволяет кардинально уменьшить количество переменных, связанных с константными литералами, а так же
-    позволяет переиспользовать некоторые выражения, которые было невозможно свернуть в константу. Данная оптимизация
-    работает сразу после удаления мёртвого кода, и после неё удаление мёртвого кода запускается повторно.
-    <br/><br/>
-
-    В данном демонстрационном окне можно ввести программу и посмотреть на различные этапы её жизни в виде
-    K-нормальной формы. Этапы включают K-нормализацию, Alpha-конверсию, однократный проход Beta-редукции,
-    однократный проход реассоциирования, однократный проход инлайнинга вызовов, однократный проход сворачивания
-    констант, а так же результат после всего цикла оптимизаций (каждая последующая кнопка включает в себя
-    результаты работы предыдущих)
-    <br/><br/>
-
-    <div class="workspace-toolbar">
-        <ExamplePicker />
-        <div class="operation-tabs" role="group" aria-label="Проход KNorm">
-            @foreach (var operation in Enum.GetValues<KNormOperation>())
-            {
-                <button @key="operation" type="button" class="@OperationClass(operation)"
-                        aria-pressed="@(_operation == operation ? "true" : "false")"
-                        @onclick="() => SelectOperation(operation)">@OperationLabel(operation)</button>
-            }
-        </div>
-        <button type="button" class="btn btn-primary run-button" @onclick="RunCurrent">Применить проход</button>
-    </div>
-
-    <WorkspacePanels @ref="_panels">
-        <Source>
-            <CodeEditor Value="@Workspace.SourceText" ValueChanged="Workspace.SetSource" RunRequested="RunCurrent" />
-        </Source>
-        <Result>
-            <div class="result-heading">
-                <h2>Результат прохода</h2>
-                @if (_hasResult)
+    <section class="workspace-card" aria-label="Интерактивные проходы KNorm">
+        <div class="workspace-toolbar">
+            <ExamplePicker />
+            <div class="operation-tabs" role="group" aria-label="Проход KNorm">
+                @foreach (var operation in Enum.GetValues<KNormOperation>())
                 {
-                    <span class="@ResultStatusClass">@ResultStatus</span>
+                    <button @key="operation" type="button" class="@OperationClass(operation)"
+                            aria-pressed="@(_operation == operation ? "true" : "false")"
+                            @onclick="() => SelectOperation(operation)">@OperationLabel(operation)</button>
                 }
             </div>
-            @if (_resultStale)
-            {
-                <p class="stale-message">Показан результат для предыдущей версии кода.</p>
-            }
-            <pre class="result-output" role="@(_resultIsError ? "alert" : null)" aria-live="polite">@ResultText</pre>
-            <aside class="result-hint">Каждая вкладка применяет свой проход к текущей программе и сохраняет прежний результат до нового запуска.</aside>
-        </Result>
-    </WorkspacePanels>
+            <button type="button" class="btn btn-primary run-button" @onclick="RunCurrent">Применить проход</button>
+        </div>
+
+        <WorkspacePanels @ref="_panels">
+            <Source>
+                <CodeEditor Value="@Workspace.SourceText" ValueChanged="Workspace.SetSource" RunRequested="RunCurrent" />
+            </Source>
+            <Result>
+                <div class="result-heading">
+                    <h2>Результат прохода</h2>
+                    @if (_hasResult)
+                    {
+                        <span class="@ResultStatusClass">@ResultStatus</span>
+                    }
+                </div>
+                @if (_resultStale)
+                {
+                    <p class="stale-message">Показан результат для предыдущей версии кода.</p>
+                }
+                <pre class="result-output" role="@(_resultIsError ? "alert" : null)" aria-live="polite">@ResultText</pre>
+                <aside class="result-hint">@ResultHint</aside>
+            </Result>
+        </WorkspacePanels>
+    </section>
+
+    <details class="learning-details">
+        <summary><span>О представлении KNorm</span><span class="details-meta">Назначение и схема</span></summary>
+        <div class="details-content">
+            <p>После синтаксического разбора и вывода типов компилятор переводит AST в K-нормальную форму. Сложные вычисления разбиваются на простые операции над переменными, а промежуточные результаты связываются с временными именами.</p>
+            <p>В этом представлении булевы значения превращаются в целые числа, а ветвления сводятся к проверкам равенства или «меньше или равно». Такая форма удобна для последующих оптимизаций.</p>
+            <div class="mermaid-container">
+                <pre class="mermaid">
+graph LR
+    A[Типизированное AST] -->|K-нормализация| B[KNorm]:::gray
+    B -->|Alpha-конверсия| C[KNorm]:::gray
+    C -->|Beta-редукция| D[KNorm]:::gray
+    D -->|Реассоциирование| E[KNorm]:::gray
+    E -->|Встраивание| F[KNorm]:::gray
+    F -->|Сворачивание констант| G[KNorm]:::gray
+    G -->|Удаление мёртвого кода| H[KNorm]:::gray
+    H -->|Устранение повторяющихся подвыражений| I[KNorm]:::gray
+    I -->|Удаление мёртвого кода| C[KNorm]:::gray
+    C -->|После всех оптимизаций| J[Оптимизированное KNorm]:::black
+    classDef black fill:#22313f,stroke:#22313f,stroke-width:1px,color:#ffffff
+    classDef gray fill:#e2e7eb,stroke:#667782,stroke-width:1px,color:#17222d
+                </pre>
+            </div>
+            <p>После K-нормализации Alpha-конверсия убирает затенение имён, добавляя уникальные числовые суффиксы. Затем проходы выполняются циклически до неподвижной точки или исчерпания лимита.</p>
+        </div>
+    </details>
+
+    <details class="learning-details">
+        <summary><span>Как работают оптимизации</span><span class="details-meta">Восемь следующих проходов</span></summary>
+        <div class="details-content">
+            <p><strong>Beta-редукция</strong> подставляет <code>(y |=> x)</code> в выражения вида <code>(let y = x in some_expr_with_y)</code>.</p>
+            <p><strong>Реассоциирование</strong> превращает вложенные let-выражения в последовательные связывания, например <code>(let z = 1 in (let y = z + 1 in (let x = y + 1 in x)))</code>.</p>
+            <p><strong>Встраивание</strong> помещает тело короткой функции непосредственно в место вызова. Имена из тела повторно проходят Alpha-конверсию, чтобы сохранить уникальность.</p>
+            <p><strong>Свёртывание констант</strong> вычисляет выражения с известными значениями и удаляет мёртвые ветки, условия которых известны во время компиляции.</p>
+            <p><strong>Удаление мёртвого кода</strong> устраняет неиспользуемые связывания. Другие оптимизации часто создают такие связывания, поэтому этот проход запускается повторно.</p>
+            <p><strong>Устранение повторяющихся подвыражений</strong> заменяет одинаковые вычисления одним результатом. После него снова выполняется удаление мёртвого кода.</p>
+            <p><strong>Оптимизационный цикл</strong> повторяет полную последовательность проходов, пока код меняется и не исчерпан лимит итераций. Каждая вкладка включает необходимые предшествующие проходы.</p>
+        </div>
+    </details>
 </div>
 <MermaidRender Selector="pre.mermaid" />

@@ -42,6 +42,19 @@ public partial class KNorm : IDisposable
 
     private string ResultStatus => _resultIsError ? "Ошибка" : "Готово";
     private string ResultStatusClass => _resultIsError ? "result-status error" : "result-status success";
+    private string ResultHint => _operation switch
+    {
+        KNormOperation.KNormalize => "Сложные выражения разбиты на простые связывания с промежуточными переменными.",
+        KNormOperation.AlphaConvert => "Все имена уникальны: затенение устранено числовыми суффиксами.",
+        KNormOperation.BetaReduce => "Простые связывания заменены непосредственными значениями переменных.",
+        KNormOperation.Reassoc => "Вложенные let-выражения выстроены в последовательную цепочку.",
+        KNormOperation.Inline => "Тела подходящих коротких функций подставлены в места вызовов.",
+        KNormOperation.ConstFold => "Выражения с известными значениями вычислены во время компиляции.",
+        KNormOperation.DeadCodeEliminate => "Неиспользуемые связывания удалены из представления.",
+        KNormOperation.CommonSubElimination => "Повторяющиеся вычисления используют один общий результат.",
+        KNormOperation.Optimize => "Проходы повторялись до неподвижной точки или лимита итераций.",
+        _ => throw new ArgumentOutOfRangeException(nameof(_operation)),
+    };
     private string ResultText => _hasResult
         ? _parsedText
         : "Выберите проход и нажмите «Применить проход», чтобы увидеть KNorm.";

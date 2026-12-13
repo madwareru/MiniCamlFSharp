@@ -1,49 +1,58 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">MiniCamlFSharpPlayground</a>
-        <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
-            <span class="navbar-toggler-icon"></span>
+<div class="nav-shell">
+    <div class="brand-row">
+        <a class="brand" href="" aria-label="MiniCaml — на главную">
+            <span class="brand-mark" aria-hidden="true">λ</span>
+            <span class="brand-copy">
+                <strong>MiniCaml</strong>
+                <small>Лаборатория кода</small>
+            </span>
+        </a>
+        <button type="button" class="nav-toggle" aria-controls="main-navigation"
+                aria-expanded="@(!collapseNavMenu ? "true" : "false")"
+                aria-label="Показать или скрыть навигацию" @onclick="ToggleNavMenu">
+            <span class="nav-toggle-icon" aria-hidden="true"><span></span><span></span><span></span></span>
         </button>
     </div>
-</div>
 
-<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
-    <nav class="flex-column">
-        <div class="nav-item px-3">
+    <div id="main-navigation" class="@NavMenuCssClass nav-scrollable">
+        <nav aria-label="Разделы песочницы" @onclick="CloseNavMenu">
+            <div class="nav-caption">Изучить</div>
             <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Добро пожаловать
+                <span class="nav-index">00</span><span>Обзор</span><span class="nav-arrow" aria-hidden="true">↗</span>
             </NavLink>
-        </div>
-        <div class="nav-item px-3">
+
+            <div class="nav-caption">Путь программы</div>
             <NavLink class="nav-link" href="SExprParser">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Разбор S-выражений
+                <span class="nav-index">01</span><span>S-выражения</span><span class="nav-arrow" aria-hidden="true">→</span>
             </NavLink>
-        </div>
-        <div class="nav-item px-3">
             <NavLink class="nav-link" href="ASTParsing">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Разбор в AST
+                <span class="nav-index">02</span><span>AST и типы</span><span class="nav-arrow" aria-hidden="true">→</span>
             </NavLink>
-        </div>
-        <div class="nav-item px-3">
             <NavLink class="nav-link" href="KNorm">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> K-нормальная форма
+                <span class="nav-index">03</span><span>KNorm</span><span class="nav-arrow" aria-hidden="true">→</span>
             </NavLink>
-        </div>
-        <div class="nav-item px-3">
             <NavLink class="nav-link" href="KNormInterpreter">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Интерпретатор
+                <span class="nav-index">04</span><span>Интерпретатор</span><span class="nav-arrow" aria-hidden="true">→</span>
             </NavLink>
+        </nav>
+
+        <div class="nav-footer">
+            <div class="local-status"><span aria-hidden="true"></span>Вычисляется в браузере</div>
+            <a href="https://deepwiki.com/madwareru/MiniCamlFSharp" target="_blank" rel="noopener noreferrer">
+                Документация DeepWiki <span aria-hidden="true">↗</span>
+            </a>
         </div>
-    </nav>
+    </div>
 </div>
 
 @code {
     private bool collapseNavMenu = true;
 
-    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+    private string NavMenuCssClass => collapseNavMenu ? "collapse" : "collapse show";
 
-    private void ToggleNavMenu()
-    {
+    private void ToggleNavMenu() =>
         collapseNavMenu = !collapseNavMenu;
-    }
+
+    private void CloseNavMenu() =>
+        collapseNavMenu = true;
 }

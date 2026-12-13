@@ -27,6 +27,9 @@ public partial class ASTParsing : IDisposable
 
     private string ResultStatus => _resultIsError ? "Ошибка" : "Готово";
     private string ResultStatusClass => _resultIsError ? "result-status error" : "result-status success";
+    private string ResultHint => _operation == ASTOperation.Parse
+        ? "Это синтаксическое дерево без дополнительного прохода вывода типов."
+        : "Унификация вывела типы связанных имён и проверила согласованность выражений.";
     private string ResultText => _hasResult
         ? _parsedText
         : "Введите программу и нажмите «Разобрать», чтобы увидеть AST.";
