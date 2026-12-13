@@ -2,3 +2,5 @@
 /obj
 *.DotSettings.user
 .worktrees/
+.superpowers/
+**/node_modules/
