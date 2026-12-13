@@ -1,10 +1,11 @@
 @page "/ASTParsing"
+@implements IDisposable
 
 <PageTitle>Разбор в AST</PageTitle>
 
 <div class="container-fluid">
     <h1>Разбор в AST</h1>
-    
+
     <pre class="mermaid">
         graph LR
             A[S-выражение] -->|Разбор| B[Нетипизированное AST]:::gray
@@ -15,20 +16,20 @@
 
     Вторая стадия разбирает S-выражения в абстрактный синтаксис языка.
     <br/><br/>
-    
+
     После того как было успешно разобрано S-выражение, инициируется рекурсивное
     сопоставление этого выражения с образцами, соответствующими синтаксическим формам
     языка MiniCamlFSharp.
     <br/><br/>
-    
-    В данном демонстрационном окне можно ввести S-выражение в поле ввода и попробовать 
-    его разобрать сначала в S-выражение, а затем в AST, нажав на кнопку "Разобрать текст". 
-    При успешном разборе вы увидите в окне справа разобранное представление абстрактного 
-    синтаксического дерева (без выведенных типов для объявлений связанных имён), в противном 
+
+    В данном демонстрационном окне можно ввести S-выражение в поле ввода и попробовать
+    его разобрать сначала в S-выражение, а затем в AST, нажав на кнопку "Разобрать текст".
+    При успешном разборе вы увидите в окне справа разобранное представление абстрактного
+    синтаксического дерева (без выведенных типов для объявлений связанных имён), в противном
     случае вы увидите сообщение об ошибке синтаксического разбора.
     <br/><br/>
-    
-    По нажатии на кнопку "Вывести типы" произойдут те же действия, но помимо этого 
+
+    По нажатии на кнопку "Вывести типы" произойдут те же действия, но помимо этого
     запустится дополнительный проход вывода типов. Данный проход обсулуживает сразу две
     цели -- посредством механизма, называемого унификацией, будут выведены типы для объявлений
     связанных имён, а так же будет произведена проверка типов для выражений, и если будет
@@ -36,54 +37,38 @@
     об ошибке.
     <br/><br/>
 
-    <div class="row" style="min-height: 75px">
-        <div class="col-md-10">
-            <select id="demoSelect" class="form-select" @onchange="ChangeSelection">
-                <option value="">-- Выберите демонстрационный пример --</option>
-                @foreach (var (key, demoCaption) in DemoProgramProvider.DemoKeysAndCaptions)
+    <div class="workspace-toolbar">
+        <ExamplePicker />
+        <div class="operation-tabs" role="group" aria-label="Операция разбора AST">
+            <button type="button" class="@OperationClass(ASTOperation.Parse)"
+                    aria-pressed="@(_operation == ASTOperation.Parse)"
+                    @onclick="() => SelectOperation(ASTOperation.Parse)">AST</button>
+            <button type="button" class="@OperationClass(ASTOperation.InferTypes)"
+                    aria-pressed="@(_operation == ASTOperation.InferTypes)"
+                    @onclick="() => SelectOperation(ASTOperation.InferTypes)">Типизированное AST</button>
+        </div>
+        <button type="button" class="btn btn-primary run-button" @onclick="RunCurrent">Разобрать</button>
+    </div>
+
+    <WorkspacePanels @ref="_panels">
+        <Source>
+            <CodeEditor Value="@Workspace.SourceText" ValueChanged="Workspace.SetSource" RunRequested="RunCurrent" />
+        </Source>
+        <Result>
+            <div class="result-heading">
+                <h2>Результат разбора</h2>
+                @if (_hasResult)
                 {
-                    <option value="@key">@demoCaption</option>
+                    <span class="@ResultStatusClass">@ResultStatus</span>
                 }
-            </select>
-        </div>
-        <div class="col-md-2">
-            <button class="btn btn-outline-secondary"
-                    @onclick="ClearInput"
-                    style="min-width: 100%">Очистить</button>
-        </div>
-    </div>
-
-    <div class="row">
-        <div class="col-12">
-            <button class="btn btn-outline-primary"
-                    @onclick="TryParse"
-                    style="min-width: 100%"> Разобрать текст </button>
-        </div>
-        <div class="col-12">
-            <button class="btn btn-outline-primary"
-                    @onclick="InferTypes"
-                    style="min-width: 100%"> Вывести типы </button>
-        </div>
-    </div>
-
-    <div class="row">
-        <div class="col-md-6">
-            <div class="row justify-content-center">Исходный текст:</div>
-            <InputTextArea
-                @bind-Value="_srcText"
-                class="form-control"
-                style="min-height: 200px"/>
-        </div>
-        <div class="col-md-6">
-            <div class="row justify-content-center">Результат разбора:</div>
-            <pre 
-                class="border"
-                style="min-height: 200px;
-                       overflow-y: auto;
-                       margin: 0;
-                       white-space: pre-wrap;"
-            >@_parsedText</pre>
-        </div>
-    </div>
+            </div>
+            @if (_resultStale)
+            {
+                <p class="stale-message">Показан результат для предыдущей версии кода.</p>
+            }
+            <pre class="result-output" role="@(_resultIsError ? "alert" : null)" aria-live="polite">@ResultText</pre>
+            <aside class="result-hint">Сравните исходное AST с типизированным представлением, чтобы увидеть результат вывода типов.</aside>
+        </Result>
+    </WorkspacePanels>
 </div>
 <MermaidRender Selector="pre.mermaid" />

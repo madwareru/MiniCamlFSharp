@@ -1,57 +1,39 @@
 @page "/KNormInterpreter"
+@implements IDisposable
 
 <PageTitle>Интерпретатор</PageTitle>
 
 <div class="container-fluid">
     <h1>Интерпретатор</h1>
 
-    В данном демонстрационном окне можно ввести программу и посмотреть на результат её интерпретации в K-нормальной 
+    В данном демонстрационном окне можно ввести программу и посмотреть на результат её интерпретации в K-нормальной
     форме после проходов оптимизаций.
     <br/><br/>
 
-    <div class="row" style="min-height: 75px">
-        <div class="col-md-10">
-            <select id="demoSelect" class="form-select" @onchange="ChangeSelection">
-                <option value="">-- Выберите демонстрационный пример --</option>
-                @foreach (var (key, demoCaption) in DemoProgramProvider.DemoKeysAndCaptions)
+    <div class="workspace-toolbar">
+        <ExamplePicker />
+        <button type="button" class="btn btn-primary run-button" @onclick="Run">Запустить</button>
+    </div>
+
+    <WorkspacePanels @ref="_panels">
+        <Source>
+            <CodeEditor Value="@Workspace.SourceText" ValueChanged="Workspace.SetSource" RunRequested="Run" />
+        </Source>
+        <Result>
+            <div class="result-heading">
+                <h2>Результат интерпретации</h2>
+                @if (_hasResult)
                 {
-                    <option value="@key">@demoCaption</option>
+                    <span class="@ResultStatusClass">@ResultStatus</span>
                 }
-            </select>
-        </div>
-        <div class="col-md-2">
-            <button class="btn btn-outline-secondary"
-                    @onclick="ClearInput"
-                    style="min-width: 100%">Очистить</button>
-        </div>
-    </div>
-
-    <div class="row">
-        <div class="col-12">
-            <button class="btn btn-outline-primary"
-                    @onclick="Run"
-                    style="min-width: 100%"> Запуск </button>
-        </div>
-    </div>
-
-    <div class="row">
-        <div class="col-md-6">
-            <div class="row justify-content-center">Исходный текст:</div>
-            <InputTextArea
-                @bind-Value="_srcText"
-                class="form-control"
-                style="min-height: 200px"/>
-        </div>
-        <div class="col-md-6">
-            <div class="row justify-content-center">Результат:</div>
-            <pre 
-                class="border"
-                style="min-height: 200px;
-                       overflow-y: auto;
-                       margin: 0;
-                       white-space: pre-wrap;"
-            >@_resultText</pre>
-        </div>
-    </div>
+            </div>
+            @if (_resultStale)
+            {
+                <p class="stale-message">Показан результат для предыдущей версии кода.</p>
+            }
+            <pre class="result-output" role="@(_resultIsError ? "alert" : null)" aria-live="polite">@ResultText</pre>
+            <aside class="result-hint">Программа проходит K-нормализацию и оптимизации, после чего вычисляется интерпретатором.</aside>
+        </Result>
+    </WorkspacePanels>
 </div>
 <MermaidRender Selector="pre.mermaid" />
