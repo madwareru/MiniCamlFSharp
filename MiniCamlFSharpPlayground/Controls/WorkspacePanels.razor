@@ -1,0 +1,33 @@
+<div class="workspace-panel-switch" role="group" aria-label="Рабочие панели">
+    <button type="button" class="@ButtonClass(false)" aria-pressed="@(!_showResult)" @onclick="ShowSource">Код</button>
+    <button type="button" class="@ButtonClass(true)" aria-pressed="@_showResult" @onclick="ShowResult">Результат</button>
+</div>
+<div class="workspace-panels" data-active-panel="@(_showResult ? "result" : "source")">
+    <section class="workspace-source" aria-label="Исходный код">
+        @Source
+    </section>
+    <section class="workspace-result" aria-label="Результат">
+        @Result
+    </section>
+</div>
+
+@code {
+    [Parameter] public RenderFragment? Source { get; set; }
+    [Parameter] public RenderFragment? Result { get; set; }
+
+    private bool _showResult;
+
+    public void ShowResult()
+    {
+        _showResult = true;
+        StateHasChanged();
+    }
+
+    private void ShowSource()
+    {
+        _showResult = false;
+    }
+
+    private string ButtonClass(bool result) =>
+        _showResult == result ? "panel-switch active" : "panel-switch";
+}

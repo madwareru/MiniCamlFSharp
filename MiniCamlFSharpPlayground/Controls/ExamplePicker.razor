@@ -1,0 +1,55 @@
+@inject ProgramWorkspace Workspace
+@inject IJSRuntime JS
+@implements IDisposable
+
+<div class="example-picker">
+    <label for="demoSelect">Демонстрационный пример</label>
+    <div class="example-picker-controls">
+        <select @key="_selectionVersion" id="demoSelect" class="form-select" value="@Workspace.SelectedDemoKey" @onchange="ChangeSelection">
+            <option value="">Собственная программа</option>
+            @foreach (var (key, demoCaption) in DemoProgramProvider.DemoKeysAndCaptions)
+            {
+                <option value="@key">@demoCaption</option>
+            }
+        </select>
+        @if (Workspace.IsModified)
+        {
+            <span class="modified-badge">Изменено</span>
+        }
+        <button type="button" class="btn btn-outline-secondary" @onclick="ResetDemo" disabled="@(!Workspace.IsModified)">
+            Сбросить изменения
+        </button>
+    </div>
+</div>
+
+@code {
+    private int _selectionVersion;
+
+    protected override void OnInitialized() =>
+        Workspace.Changed += OnWorkspaceChanged;
+
+    private void OnWorkspaceChanged() =>
+        _ = InvokeAsync(StateHasChanged);
+
+    private async Task ChangeSelection(ChangeEventArgs e)
+    {
+        var key = e.Value?.ToString() ?? "";
+        if (key == Workspace.SelectedDemoKey) return;
+        if (Workspace.IsModified && !await JS.InvokeAsync<bool>("confirm", "Заменить изменённую программу выбранным примером?"))
+        {
+            _selectionVersion++;
+            return;
+        }
+        Workspace.SelectDemo(key);
+    }
+
+    private async Task ResetDemo()
+    {
+        if (!Workspace.IsModified) return;
+        if (await JS.InvokeAsync<bool>("confirm", "Вернуть исходный текст выбранного примера?"))
+            Workspace.ResetDemo();
+    }
+
+    public void Dispose() =>
+        Workspace.Changed -= OnWorkspaceChanged;
+}

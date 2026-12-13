@@ -2,16 +2,20 @@ namespace MiniCamlFSharpPlayground;
 
 public static class DemoUtils
 {
-    public static void Do(in string input, out string resultTarget, Func<string, string> func)
+    public static bool TryDo(string input, out string resultTarget, Func<string, string> func)
     {
         try
         {
-            var res = func.Invoke(input);
-            resultTarget = res;
+            resultTarget = func.Invoke(input);
+            return true;
         }
-        catch(Exception exception)
+        catch (Exception exception)
         {
             resultTarget = $"Возникла ошибка: {exception.Message}";
+            return false;
         }
     }
+
+    public static void Do(in string input, out string resultTarget, Func<string, string> func) =>
+        TryDo(input, out resultTarget, func);
 }
