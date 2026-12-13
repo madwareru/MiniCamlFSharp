@@ -52,7 +52,7 @@ const editorTheme = EditorView.theme({
     },
     ".cm-gutters": {
         backgroundColor: "#17222d",
-        color: "#728693",
+        color: "#8298a5",
         border: "none",
         borderRight: "1px solid #2a3945",
         paddingLeft: "0.35rem",

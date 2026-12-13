@@ -186,7 +186,7 @@ pre {
     flex-wrap: wrap;
     gap: 0.65rem 1.25rem;
     margin-top: 1.75rem;
-    color: #6e7f89;
+    color: #596c77;
     font-size: 0.75rem;
 }
 
@@ -323,12 +323,12 @@ pre {
 }
 
 .stage-card-number {
-    color: #78a99d;
+    color: #3e7769;
     font: 0.8rem var(--mono);
 }
 
 .stage-card-tag {
-    color: #80919b;
+    color: #5d707b;
     font-size: 0.58rem;
     font-weight: 800;
     letter-spacing: 0.1em;
@@ -402,7 +402,7 @@ pre {
     align-items: center;
     gap: 0.65rem;
     margin-bottom: 0.65rem;
-    color: #72848f;
+    color: #526672;
     font-size: 0.64rem;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -485,7 +485,7 @@ pre {
 .example-picker > label {
     display: block;
     margin-bottom: 0.35rem;
-    color: #6b7d88;
+    color: #536873;
     font-size: 0.65rem;
     font-weight: 750;
     letter-spacing: 0.06em;
@@ -535,7 +535,7 @@ pre {
     border: 0;
     border-radius: 0.4rem;
     background: transparent;
-    color: #647681;
+    color: #536873;
     font-size: 0.72rem;
     font-weight: 650;
     white-space: nowrap;
@@ -721,7 +721,7 @@ pre {
 
 .details-meta {
     margin-left: auto;
-    color: #80919b;
+    color: #5d707b;
     font-size: 0.66rem;
     font-weight: 500;
 }
@@ -829,6 +829,10 @@ pre {
     position: absolute;
     top: 0.35rem;
     right: 0.85rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
     cursor: pointer;
     font-size: 1.5rem;
 }
@@ -938,7 +942,7 @@ pre {
         border: 1px solid #d5e0e4;
         border-radius: 0.45rem;
         background: #f2f5f6;
-        color: #607480;
+        color: #526873;
         font-size: 0.78rem;
         font-weight: 700;
     }

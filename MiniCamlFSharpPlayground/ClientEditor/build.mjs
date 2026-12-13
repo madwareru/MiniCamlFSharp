@@ -7,7 +7,8 @@ const shared = {
     platform: "browser",
     target: "es2020",
     minify: true,
-    legalComments: "none",
+    legalComments: "eof",
+    banner: { js: "/*! @license Third-party notices: THIRD-PARTY-NOTICES.txt */" },
 };
 
 await build({
