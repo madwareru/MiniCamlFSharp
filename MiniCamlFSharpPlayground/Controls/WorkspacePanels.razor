@@ -1,6 +1,6 @@
 <div class="workspace-panel-switch" role="group" aria-label="Рабочие панели">
-    <button type="button" class="@ButtonClass(false)" aria-pressed="@(!_showResult)" @onclick="ShowSource">Код</button>
-    <button type="button" class="@ButtonClass(true)" aria-pressed="@_showResult" @onclick="ShowResult">Результат</button>
+    <button type="button" class="@ButtonClass(false)" aria-pressed="@(!_showResult ? "true" : "false")" @onclick="ShowSource">Код</button>
+    <button type="button" class="@ButtonClass(true)" aria-pressed="@(_showResult ? "true" : "false")" @onclick="ShowResult">Результат</button>
 </div>
 <div class="workspace-panels" data-active-panel="@(_showResult ? "result" : "source")">
     <section class="workspace-source" aria-label="Исходный код">

@@ -16,6 +16,4 @@ public static class DemoUtils
         }
     }
 
-    public static void Do(in string input, out string resultTarget, Func<string, string> func) =>
-        TryDo(input, out resultTarget, func);
 }

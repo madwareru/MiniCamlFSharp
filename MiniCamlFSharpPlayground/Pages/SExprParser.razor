@@ -48,10 +48,10 @@
         <ExamplePicker />
         <div class="operation-tabs" role="group" aria-label="Операция разбора">
             <button type="button" class="@OperationClass(SExprOperation.Tokenize)"
-                    aria-pressed="@(_operation == SExprOperation.Tokenize)"
+                    aria-pressed="@(_operation == SExprOperation.Tokenize ? "true" : "false")"
                     @onclick="() => SelectOperation(SExprOperation.Tokenize)">Токены</button>
             <button type="button" class="@OperationClass(SExprOperation.Parse)"
-                    aria-pressed="@(_operation == SExprOperation.Parse)"
+                    aria-pressed="@(_operation == SExprOperation.Parse ? "true" : "false")"
                     @onclick="() => SelectOperation(SExprOperation.Parse)">S-выражение</button>
         </div>
         <button type="button" class="btn btn-primary run-button" @onclick="RunCurrent">Разобрать</button>
