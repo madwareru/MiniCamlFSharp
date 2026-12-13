@@ -1,5 +1,6 @@
 module mini_caml_fsharp_core.Document
 
+open System
 open System.Text
 open System.Globalization
 
@@ -39,11 +40,8 @@ type Document(filename: string, lines: TextElement array array) =
             let start_line' = max 1 (start_line - 2)
             let end_line' = min (end_line + 2) this.Lines.Length
             
-            let mutable line_number_length = 0
-            let mutable x = end_line'
-            while x > 0 do
-                line_number_length <- line_number_length + 1
-                x <- x / 10
+            let line_number_length =
+                if end_line' > 0 then int (Math.Log10 (float end_line')) + 1 else 1
             
             for line_number in start_line'..end_line' do
                 let line = this.Lines[line_number-1]

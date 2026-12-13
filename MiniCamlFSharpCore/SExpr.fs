@@ -6,6 +6,12 @@ open mini_caml_fsharp_core.ParserCombinators
 open mini_caml_fsharp_core.Document
 
 module SExpr =
+    type SExprParseErrorData =
+        | Plain of Pos * Pos * int * string
+        | Composite of Pos * Pos * int * string * SExprParseErrorData
+
+    exception SExprParseException of SExprParseErrorData
+    
     type SExpr =
         | SExprInt of int64
         | SExprBool of bool
@@ -96,9 +102,16 @@ module SExpr =
         
     let parse_doc (doc : Document) =
         let fail_parse span code message =
-            let error_message = doc.GenErrorMessage span code message
+            let error_message = doc.GenErrorMessage span code $"SExpr parse error! {message}"
             printfn $"%s{error_message}"
-            failwith "SExpr parsing failed"
+            let s, e = span
+            raise (SExprParseException(Plain(s, e, code, message)))
+
+        let fail_parse_with_inner span code message inner =
+            let error_message = doc.GenErrorMessage span code $"SExpr parse error! {message}"
+            printfn $"%s{error_message}"
+            let s, e = span
+            raise (SExprParseException(Composite(s, e, code, message, inner)))
         
         let text_elements = doc.Enumerate
         let mutable pos_map = Dictionary(ReferenceEqualityComparer.Instance)
@@ -112,8 +125,11 @@ module SExpr =
         let rec parse' s =
             match lex_from_doc s with
             | Some(pos, LParenToken), rest ->
-                last_pos <- pos
-                parse_list pos id rest
+                try
+                    last_pos <- pos
+                    parse_list pos id rest
+                with SExprParseException inner ->
+                    fail_parse_with_inner pos 1003 "Failed to find matching ')'" inner
             | Some(pos, IdToken id), rest ->
                 last_pos <- pos
                 ret (SExprId id) pos pos, rest
@@ -128,11 +144,11 @@ module SExpr =
                 ret (SExprBool b) pos pos, rest
             | Some(pos, RParenToken), _ ->
                 last_pos <- pos
-                fail_parse pos 1000 "ill formed data! Expected Atom or '(', but got ')'"
+                fail_parse pos 1000 "Expected Atom or '(', but got ')'"
             | None, _ ->
                 let _, Pos(line, col) = last_pos
                 last_pos <- (Pos(line, col+1), Pos(line, col+1))
-                fail_parse last_pos 1001 "ill formed data! Expected Atom or '(', but got nothing"
+                fail_parse last_pos 1001 "Expected Atom or '(', but got nothing"
         and parse_list start_pos cont s =
             match lex_from_doc s with
             | Some(pos, RParenToken), rest ->
@@ -156,10 +172,10 @@ module SExpr =
                 let p, _ = tl |> List.head
                 end_pos <- p
                 tl <- tl |> List.tail
-            fail_parse (start_pos, end_pos) 1002 "ill formed data! detected garbage at the end"
+            fail_parse (start_pos, end_pos) 1002 "Detected garbage at the end"
         | s_expr, _ -> s_expr, pos_map
 
     let parse s =
-        let doc = Document.Make "test.sexpr" s        
+        let doc = Document.Make "test.sexpr" s
         let s_expr, _ = parse_doc doc
         s_expr
