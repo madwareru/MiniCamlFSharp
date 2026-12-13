@@ -1,0 +1,81 @@
+@page "/ClosureConversion"
+
+<PageTitle>Конверсия замыканий</PageTitle>
+
+<div class="container-fluid">
+    <h1>Конверсия замыканий</h1>
+
+    <pre class="mermaid">
+        graph LR
+            A[Оптимизированная K-нормальная форма] -->|Конверсия замыканий| B[ClosureRepresentation]:::black
+        classDef black fill:#000000,stroke:#333,stroke-width:2px,color:white
+    </pre>
+
+    После завершения цикла оптимизаций компилятор переводит код из K-нормальной формы
+    в представление ClosureRepresentation. В нём появляется единица трансляции,
+    содержащая набор объявлений функций верхнего уровня и тело главной программы.
+    <br/><br/>
+
+    Определения функций, которые в K-нормальной форме были вложены в LetRec,
+    выносятся в список top_level_functions. Помимо списка аргументов каждая такая
+    функция содержит список free_vars — свободных переменных, которые отсутствуют
+    в её локальной области видимости. Этот список можно воспринимать как набор
+    дополнительных, или «теневых», аргументов функции.
+    <br/><br/>
+
+    Если список свободных переменных пуст и функция не используется как значение,
+    её можно вызывать прямым способом по метке посредством операции ApplyDirect.
+    В противном случае операция LetClosure создаёт объект замыкания, связывающий
+    метку функции верхнего уровня с актуальными значениями свободных переменных,
+    а вызов такого объекта выполняется посредством ApplyClosure.
+    <br/><br/>
+
+    В данном демонстрационном окне можно ввести программу и посмотреть на результат
+    её преобразования в ClosureRepresentation. Демонстрационный пример 10 содержит
+    функцию с прямым вызовом, а пример 14 — функции, передаваемые как значения,
+    и замыкание, захватывающее переменную из внешней области видимости.
+    <br/><br/>
+
+    <div class="row" style="min-height: 75px">
+        <div class="col-md-10">
+            <select id="demoSelect" class="form-select" @onchange="ChangeSelection">
+                <option value="">-- Выберите демонстрационный пример --</option>
+                @foreach (var (key, demoCaption) in DemoProgramProvider.DemoKeysAndCaptions)
+                {
+                    <option value="@key">@demoCaption</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-outline-secondary"
+                    @onclick="ClearInput"
+                    style="min-width: 100%">Очистить</button>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <button class="btn btn-outline-primary"
+                    @onclick="Convert"
+                    style="min-width: 100%"> Преобразовать </button>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="row justify-content-center">Исходный текст:</div>
+            <CodeEditor @bind-Value="_srcText" />
+        </div>
+        <div class="col-md-6">
+            <div class="row justify-content-center">Результат преобразования:</div>
+            <pre
+                class="border"
+                style="min-height: 200px;
+                       overflow-y: auto;
+                       margin: 0;
+                       white-space: pre-wrap;"
+            >@_parsedText</pre>
+        </div>
+    </div>
+</div>
+<LocalMermaidRender Selector="pre.mermaid" />

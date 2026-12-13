@@ -97,6 +97,18 @@ button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visib
     color: #fff;
 }
 
+.btn-outline-primary {
+    border-color: var(--teal);
+    background: #fff;
+    color: var(--teal);
+}
+
+.btn-outline-primary:hover, .btn-outline-primary:focus {
+    border-color: var(--teal-dark);
+    background: var(--teal-dark);
+    color: #fff;
+}
+
 .btn-outline-secondary {
     border-color: #cbd5da;
     background: #fff;
@@ -586,6 +598,12 @@ pre {
     min-height: 31rem;
 }
 
+.container-fluid .code-editor,
+.container-fluid .code-editor .cm-editor,
+.container-fluid pre.border {
+    height: 31rem;
+}
+
 .workspace-result {
     max-height: 36rem;
     padding: 1.25rem;
@@ -965,6 +983,12 @@ pre {
 
     .code-editor, .code-editor .cm-editor {
         min-height: 27rem;
+    }
+
+    .container-fluid .code-editor,
+    .container-fluid .code-editor .cm-editor,
+    .container-fluid pre.border {
+        height: 27rem;
     }
 
     .workspace-result {

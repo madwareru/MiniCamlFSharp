@@ -1,0 +1,79 @@
+@page "/CmmRepresentation"
+
+<PageTitle>Представление C--</PageTitle>
+
+<div class="container-fluid">
+    <h1>Представление C--</h1>
+
+    <pre class="mermaid">
+        graph LR
+            A[ClosureRepresentation] -->|Преобразование в C--| B[Cmm]:::black
+        classDef black fill:#000000,stroke:#333,stroke-width:2px,color:white
+    </pre>
+
+    После конверсии замыканий компилятор переводит программу в Cmm — представление
+    в стиле C--. На этом этапе язык перестаёт быть основанным на вложенных выражениях:
+    вычисления представляются в виде линейных блоков императивных операторов.
+    <br/><br/>
+
+    Каждый блок состоит из последовательности присваиваний Seq, за которой обязательно
+    следует возврат значения Return. Тела функций верхнего уровня и точка входа entry
+    также становятся такими блоками. Операции ветвления содержат отдельные блоки
+    для каждой ветви.
+    <br/><br/>
+
+    Кортежи, массивы и замыкания представляются областями памяти. Обращение к их
+    элементам выполняется посредством операций MemoryGet и MemoryPut. Создание кортежа
+    или замыкания разворачивается в выделение памяти вызовом min_caml_alloc_vector
+    и последовательное заполнение её ячеек. В первой ячейке замыкания сохраняется
+    указатель на функцию, а в следующих — значения свободных переменных.
+    <br/><br/>
+
+    В данном демонстрационном окне можно ввести программу и посмотреть на результат
+    её преобразования в Cmm. Демонстрационный пример 12 показывает операции
+    с памятью, а пример 14 — представление функций и замыканий.
+    <br/><br/>
+
+    <div class="row" style="min-height: 75px">
+        <div class="col-md-10">
+            <select id="demoSelect" class="form-select" @onchange="ChangeSelection">
+                <option value="">-- Выберите демонстрационный пример --</option>
+                @foreach (var (key, demoCaption) in DemoProgramProvider.DemoKeysAndCaptions)
+                {
+                    <option value="@key">@demoCaption</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-outline-secondary"
+                    @onclick="ClearInput"
+                    style="min-width: 100%">Очистить</button>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <button class="btn btn-outline-primary"
+                    @onclick="Convert"
+                    style="min-width: 100%"> Преобразовать </button>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="row justify-content-center">Исходный текст:</div>
+            <CodeEditor @bind-Value="_srcText" />
+        </div>
+        <div class="col-md-6">
+            <div class="row justify-content-center">Результат преобразования:</div>
+            <pre
+                class="border"
+                style="min-height: 200px;
+                       overflow-y: auto;
+                       margin: 0;
+                       white-space: pre-wrap;"
+            >@_parsedText</pre>
+        </div>
+    </div>
+</div>
+<LocalMermaidRender Selector="pre.mermaid" />

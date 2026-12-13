@@ -1,74 +1,93 @@
-@page "/SExprParser"
-@implements IDisposable
+﻿@page "/SExprParser"
 
-<PageTitle>S-выражения — MiniCaml</PageTitle>
+<PageTitle>Разбор S-выражений</PageTitle>
+<div class="container-fluid">
+    <h1>Разбор S-выражений</h1>
+    
+    <pre class="mermaid">
+        graph LR
+            A[Исходник] -->|Токенизация| B[Токены]:::gray
+            B -->|Разбор S-выражения| C[S-выражение]:::black
+        classDef black fill:#000000,stroke:#333,stroke-width:2px,color:white
+        classDef gray fill:#888888,stroke:#333,stroke-width:2px,color:black
+    </pre>
 
-<div class="workspace-page">
-    <header class="page-heading">
-        <div class="page-kicker"><span class="stage-number">01</span><span>FRONTEND</span></div>
-        <h1>Разбор S-выражений</h1>
-        <p>Превратите исходный текст в последовательность токенов и вложенное S-выражение.</p>
-    </header>
-    <div class="workspace-tip"><span><strong>Попробуйте:</strong> выберите пример, измените его и сравните результаты двух операций.</span></div>
+    Первая стадия компиляции заключается в разборе S-выражений из текста.
+    <br/><br/>
+    
+    S-выражения представляют из себя либо атом, к которому можно отнести
+    целое число, число с плавающей точкой, литерал булевого значения или
+    текстовый идентификатор произвольного вида, либо список из вложенных
+    S-выражений, разделённых пробельными символами и обрамлённых круглыми
+    скобками. Список может быть пуст.
+    <br/><br/>
+    
+    <code>
+        SExpr ::= <br/>
+        | {IntegerLiteral} // 123456 <br/>
+        | {FloatLiteral} // 123.456 <br/>
+        | {BooleanLiteral} // #t или #f <br/>
+        | {Identifier} // кстати,это-валидный-идентификатор! <br/>
+        | '(' {SExpr}* ')' // (1 (+ 2 3) #t где-я?) <br/>
+    </code>
+    <br/>
+    
+    В данном демонстрационном окне можно ввести S-выражение в поле
+    ввода и попробовать его разобрать, нажав кнопку "Разобрать текст".
+    При успешном разборе вы увидите в окне справа разобранное представление
+    S-выражения, в противном случае вы увидите сообщение об ошибке
+    синтаксического разбора.
+    <br/><br/>
+    
+    Кнопка "Токенизировать" позволяет посмотреть на результат операции
+    лексического анализа, предшествующей синтаксическому разбору.
+    <br/><br/>
 
-    <section class="workspace-card" aria-label="Интерактивный разбор S-выражений">
-        <div class="workspace-toolbar">
-            <ExamplePicker />
-            <div class="operation-tabs" role="group" aria-label="Операция разбора">
-                <button type="button" class="@OperationClass(SExprOperation.Tokenize)"
-                        aria-pressed="@(_operation == SExprOperation.Tokenize ? "true" : "false")"
-                        @onclick="() => SelectOperation(SExprOperation.Tokenize)">Токены</button>
-                <button type="button" class="@OperationClass(SExprOperation.Parse)"
-                        aria-pressed="@(_operation == SExprOperation.Parse ? "true" : "false")"
-                        @onclick="() => SelectOperation(SExprOperation.Parse)">S-выражение</button>
-            </div>
-            <button type="button" class="btn btn-primary run-button" @onclick="RunCurrent">Разобрать</button>
-        </div>
-
-        <WorkspacePanels @ref="_panels">
-            <Source>
-                <CodeEditor Value="@Workspace.SourceText" ValueChanged="Workspace.SetSource" RunRequested="RunCurrent" />
-            </Source>
-            <Result>
-                <div class="result-heading">
-                    <h2>Результат разбора</h2>
-                    @if (_hasResult)
-                    {
-                        <span class="@ResultStatusClass">@ResultStatus</span>
-                    }
-                </div>
-                @if (_resultStale)
+    <div class="row" style="min-height: 75px">
+        <div class="col-md-10">
+            <select id="demoSelect" class="form-select" @onchange="ChangeSelection">
+                <option value="">-- Выберите демонстрационный пример --</option>
+                @foreach (var (key, demoCaption) in DemoProgramProvider.DemoKeysAndCaptions)
                 {
-                    <p class="stale-message">Показан результат для предыдущей версии кода.</p>
+                    <option value="@key">@demoCaption</option>
                 }
-                <pre class="result-output" role="@(_resultIsError ? "alert" : null)" aria-live="polite">@ResultText</pre>
-                <aside class="result-hint">@ResultHint</aside>
-            </Result>
-        </WorkspacePanels>
-    </section>
-
-    <details class="learning-details">
-        <summary><span>Что делает этот этап</span><span class="details-meta">Схема и синтаксис</span></summary>
-        <div class="details-content">
-            <p>Первая стадия компиляции разбирает S-выражения из текста. Лексический анализ сначала превращает текст в токены, после чего синтаксический разбор строит вложенную структуру.</p>
-            <div class="mermaid-container">
-                <pre class="mermaid">
-graph LR
-    A[Исходник] -->|Токенизация| B[Токены]:::gray
-    B -->|Разбор S-выражения| C[S-выражение]:::black
-    classDef black fill:#22313f,stroke:#22313f,stroke-width:1px,color:#ffffff
-    classDef gray fill:#e2e7eb,stroke:#667782,stroke-width:1px,color:#17222d
-                </pre>
-            </div>
-            <p>S-выражение — это атом или список вложенных S-выражений. Атомом может быть целое число, число с плавающей точкой, булев литерал или идентификатор. Список разделяется пробельными символами, обрамляется круглыми скобками и может быть пустым.</p>
-            <pre class="grammar"><code>SExpr ::=
-  | {IntegerLiteral}  // 123456
-  | {FloatLiteral}    // 123.456
-  | {BooleanLiteral}  // #t или #f
-  | {Identifier}      // кстати,это-валидный-идентификатор!
-  | '(' {SExpr}* ')'  // (1 (+ 2 3) #t где-я?)</code></pre>
-            <p>Выберите «Токены», чтобы увидеть результат лексического анализа, или «S-выражение», чтобы выполнить синтаксический разбор. При ошибке сообщение появится в панели результата.</p>
+            </select>
         </div>
-    </details>
+        <div class="col-md-2">
+            <button class="btn btn-outline-secondary"
+                    @onclick="ClearInput"
+                    style="min-width: 100%">Очистить</button>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <button class="btn btn-outline-primary"
+                    @onclick="Tokenize"
+                    style="min-width: 100%"> Токенизировать </button>
+        </div>
+        <div class="col-12">
+            <button class="btn btn-outline-primary"
+                    @onclick="TryParse"
+                    style="min-width: 100%"> Разобрать текст </button>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="row justify-content-center">Исходный текст:</div>
+            <CodeEditor @bind-Value="_srcText" />
+        </div>
+        <div class="col-md-6">
+            <div class="row justify-content-center">Результат разбора:</div>
+            <pre 
+                class="border"
+                style="min-height: 200px;
+                       overflow-y: auto;
+                       margin: 0;
+                       white-space: pre-wrap;"
+            >@_parsedText</pre>
+        </div>
+    </div>
 </div>
 <LocalMermaidRender Selector="pre.mermaid" />
