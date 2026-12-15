@@ -59,7 +59,6 @@
         <Compile Include="GenC.fs" />
         <Compile Include="GenCSharp.fs" />
         <Compile Include="CodeGenTests.fs" />
-        <Compile Include="Program.fs" />
     </ItemGroup>
 
     <ItemGroup>
