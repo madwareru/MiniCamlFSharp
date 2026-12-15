@@ -1,4 +1,5 @@
 # MiniCamlFSharp
+[![.NET](https://github.com/madwareru/MiniCamlFSharp/actions/workflows/dotnet.yml/badge.svg)](https://github.com/madwareru/MiniCamlFSharp/actions/workflows/dotnet.yml)
 
 Проект комиплятора на языке F#, вдохновлённый проектом языка MinCaml на языке OCaml.
 
