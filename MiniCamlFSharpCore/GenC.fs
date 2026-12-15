@@ -14,7 +14,7 @@ module GenC =
 
     let f (p: Cmm.program_t) =
         let mutable text =
-            "#define NO_EXECUTE_PERMISSION\n#define GC_ATTR_DEPRECATED\n"
+            "#if (defined(__linux__) || defined(__GLIBC__) || defined(__GNU__)) && !defined(_GNU_SOURCE)\n#define _GNU_SOURCE 1\n#endif\n#define NO_EXECUTE_PERMISSION\n#define GC_ATTR_DEPRECATED\n"
             + bdwgc_bundle
             + "#undef GC_ATTR_DEPRECATED\n"
             + std_prelude

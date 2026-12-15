@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdint.h>
+#include <inttypes.h>
 #include <stdlib.h>
 typedef enum min_caml_tag {
     UNIT_TAG,
@@ -97,11 +98,11 @@ static v_t min_caml_int_of_float(v_t v)  {
     return res;
 }
 static v_t min_caml_print_int(v_t v) {
-    printf("%lld", v.i);
+    printf("%" PRId64, v.i);
     return min_caml_make_unit();
 }
 static v_t min_caml_print_int_ln(v_t v) {
-    printf("%lld\n", v.i);
+    printf("%" PRId64 "\n", v.i);
     return min_caml_make_unit();
 }
 static v_t min_caml_print_float(v_t v) {
