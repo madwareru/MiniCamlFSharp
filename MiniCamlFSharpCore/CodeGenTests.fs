@@ -142,6 +142,9 @@ let testBoehmGcReclaimsUnreachableVectors () =
     let gnu_source_index = generated_for_assertions.IndexOf("#define _GNU_SOURCE 1")
     Assert.GreaterOrEqual(gnu_source_index, 0)
     Assert.Less(gnu_source_index, first_include_index)
+    StringAssert.Contains("#pragma clang fp contract(off)", generated_for_assertions)
+    StringAssert.Contains("#pragma GCC optimize (\"fp-contract=off\")", generated_for_assertions)
+    StringAssert.Contains("#pragma fp_contract(off)", generated_for_assertions)
     StringAssert.Contains("v_t* res_v = (v_t*) GC_malloc(sizeof(v_t) * (size_t) count.i);", generated_for_assertions)
     StringAssert.Contains(
         "int main(void) {\n    GC_INIT();\n    v_t program_result = min_caml_entry_point();",
