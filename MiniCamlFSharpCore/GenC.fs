@@ -8,11 +8,16 @@ open mini_caml_fsharp_core.Cmm
 open mini_caml_fsharp_core.GenShared
 
 module GenC =
+    let private bdwgc_bundle = ResourceUtility.read_resource_as_text "GenC.bdwgc_bundle.inc"
     let private std_prelude = ResourceUtility.read_resource_as_text "GenC.std_prelude.txt"
     let private std_epilogue = ResourceUtility.read_resource_as_text "GenC.std_epilogue.txt"
 
     let f (p: Cmm.program_t) =
-        let mutable text = std_prelude
+        let mutable text =
+            "#define NO_EXECUTE_PERMISSION\n#define GC_ATTR_DEPRECATED\n"
+            + bdwgc_bundle
+            + "#undef GC_ATTR_DEPRECATED\n"
+            + std_prelude
 
         let ls, ids, id_ts, l_ts = GenShared.gen_c_compliant_idents p
 

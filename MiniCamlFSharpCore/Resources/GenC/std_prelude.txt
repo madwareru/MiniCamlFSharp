@@ -48,7 +48,7 @@ static v_t min_caml_alloc_vector(v_t count) {
         exit(-1);
     }
 
-    v_t* res_v = (v_t*) malloc(sizeof(v_t) * (size_t) count.i);
+    v_t* res_v = (v_t*) GC_malloc(sizeof(v_t) * (size_t) count.i);
     if (!res_v) {
         printf("failed to allocate vector, die in panic, see ya!\n");
         exit(-1);

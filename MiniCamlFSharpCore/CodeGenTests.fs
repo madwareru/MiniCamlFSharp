@@ -116,8 +116,10 @@ let testGenC () =
                 executeShellCommand "cc" [c_file_path; "-O3"; "-o"; exe_file_path]
             else
                 executeShellCommand "cl" ["/O2"; $"/Fe{exe_file_path}"; c_file_path]
-        printfn $"standard output: {compilation_result.StandardOutput}"
-        printfn $"standard error: {compilation_result.StandardError}"
+
+        if compilation_result.ExitCode <> 0 then
+            printfn $"standard output: {compilation_result.StandardOutput}"
+            printfn $"standard error: {compilation_result.StandardError}"
 
         Assert.AreEqual(0, compilation_result.ExitCode)
 
@@ -125,6 +127,107 @@ let testGenC () =
         let output_expected = ResourceUtility.read_resource_as_text output_expected_res_name
         Assert.AreEqual(0, result.ExitCode)
         Assert.AreEqual(output_expected, result.StandardOutput)
+
+[<Test>]
+let testBoehmGcReclaimsUnreachableVectors () =
+    let source = ResourceUtility.read_resource_as_text "CodeGenTests.tst1.sexpr"
+    let generated =
+        GenShared.pre_gen source { inlining_threshold = 16
+                                   optimization_loop_limit = 100
+                                   typing_rule = Typing.ProgramShouldReturnUnit }
+        |> GenC.f
+
+    let generated_for_assertions = generated.Replace("\r\n", "\n")
+    StringAssert.Contains("v_t* res_v = (v_t*) GC_malloc(sizeof(v_t) * (size_t) count.i);", generated_for_assertions)
+    StringAssert.Contains(
+        "int main(void) {\n    GC_INIT();\n    v_t program_result = min_caml_entry_point();",
+        generated_for_assertions
+    )
+
+    let test_directory = Path.GetFullPath("GenCTests")
+    Directory.CreateDirectory(test_directory) |> ignore
+    let generated_file_path = Path.Combine(test_directory, "boehm_gc_generated.c")
+    let harness_file_path = Path.Combine(test_directory, "boehm_gc_harness.c")
+    let exe_file_path = Path.Combine(test_directory, "boehm_gc_harness.exe")
+
+    let harness_text = """#define main min_caml_generated_main
+#include "boehm_gc_generated.c"
+#undef main
+
+int main(void) {
+    GC_INIT();
+
+    v_t live = min_caml_alloc_vector(min_caml_make_int(4));
+    for (int64_t nested_index = 0; nested_index < 4; nested_index++) {
+        v_t nested = min_caml_alloc_vector(min_caml_make_int(256));
+        for (int64_t element_index = 0; element_index < 256; element_index++) {
+            nested.m.v[element_index] = min_caml_make_int(nested_index * 256 + element_index);
+        }
+        live.m.v[nested_index] = nested;
+    }
+
+    GC_gcollect();
+    size_t heap_before = GC_get_heap_size();
+    size_t total_bytes_before = GC_get_total_bytes();
+
+    for (int iteration = 0; iteration < 20000; iteration++) {
+        v_t unreachable = min_caml_alloc_vector(min_caml_make_int(1024));
+        (void)unreachable;
+        if ((iteration + 1) % 1000 == 0) {
+            GC_gcollect();
+        }
+    }
+
+    GC_gcollect();
+
+    size_t total_bytes_after = GC_get_total_bytes();
+    if (total_bytes_after - total_bytes_before < 20000 * 1024 * sizeof(v_t)) {
+        fprintf(stderr, "vector allocations were not accounted by GC\n");
+        return 3;
+    }
+
+    if (live.tag != MEMORY_TAG || live.m.length != 4) {
+        fprintf(stderr, "live root vector was corrupted\n");
+        return 1;
+    }
+    for (int64_t nested_index = 0; nested_index < 4; nested_index++) {
+        v_t nested = live.m.v[nested_index];
+        if (nested.tag != MEMORY_TAG || nested.m.length != 256) {
+            fprintf(stderr, "live nested vector was corrupted\n");
+            return 2;
+        }
+    }
+
+    size_t heap_after = GC_get_heap_size();
+    if (heap_after > heap_before + 64 * 1024 * 1024) {
+        fprintf(stderr, "heap grew beyond the allowed bound\n");
+        return 4;
+    }
+
+    return 0;
+}
+"""
+
+    File.WriteAllText(generated_file_path, generated)
+    File.WriteAllText(harness_file_path, harness_text)
+    File.Delete(exe_file_path)
+
+    let is_windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+    let compilation_result =
+        if not is_windows then
+            executeShellCommand "cc" [harness_file_path; "-O3"; "-o"; exe_file_path]
+        else
+            executeShellCommand "cl" ["/O2"; $"/Fe{exe_file_path}"; harness_file_path]
+
+    if compilation_result.ExitCode <> 0 then
+        printfn $"standard output: {compilation_result.StandardOutput}"
+        printfn $"standard error: {compilation_result.StandardError}"
+    Assert.AreEqual(0, compilation_result.ExitCode)
+
+    let result = executeShellCommand exe_file_path []
+    printfn $"standard output: {result.StandardOutput}"
+    printfn $"standard error: {result.StandardError}"
+    Assert.AreEqual(0, result.ExitCode)
 
 [<Test>]
 let testGenCSharp () =

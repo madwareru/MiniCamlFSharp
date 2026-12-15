@@ -1,4 +1,5 @@
 int main(void) {
+    GC_INIT();
     v_t program_result = min_caml_entry_point();
     return 0;
 }

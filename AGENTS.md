@@ -57,9 +57,22 @@ dotnet test MiniCamlFSharpCore/MiniCamlFSharpCore.fsproj --filter "FullyQualifie
 dotnet test MiniCamlFSharpCore/MiniCamlFSharpCore.fsproj --filter "FullyQualifiedName!~CodeGenTests"
 ```
 
-Сейчас обнаруживается 18 тестов NUnit. Многие из них прогоняют большие таблицы входных примеров внутри одного метода. Сообщение VSTest об отсутствии тестов в корневом `MiniCamlFSharp.dll` при запуске через solution ожидаемо.
+Сейчас обнаруживается 19 тестов NUnit. Многие из них прогоняют большие таблицы входных примеров внутри одного метода. Сообщение VSTest об отсутствии тестов в корневом `MiniCamlFSharp.dll` при запуске через solution ожидаемо.
 
 Интеграционные `testGenC` и `testGenCSharp` из `MiniCamlFSharpCore/CodeGenTests.fs` для каждого примера генерируют код, компилируют его, запускают получившуюся программу и сравнивают stdout с эталоном. Временные исходники, проекты и исполняемые файлы создаются под `MiniCamlFSharpCore/bin/<Configuration>/net8.0/GenCTests` и `GenCSharpTests`.
+
+### Boehm GC в C runtime
+
+C backend использует bundled Boehm GC 8.2.12 для автоматического освобождения недостижимой памяти. `MiniCamlFSharpCore/Resources/GenC/bdwgc_bundle.inc` — автоматически сгенерированный однофайловый bundle с исходниками `include/gc.h` и `extra/gc.c`, в котором рекурсивно раскрыты quoted-include. Он подключён как embedded resource и включается в каждый сгенерированный C-файл, поэтому обычным `CodeGenTests` по-прежнему нужен только C-компилятор; отдельно устанавливать Boehm GC не требуется.
+
+Для обновления bundle из зафиксированного upstream-архива и проверки его воспроизводимости без изменения файла выполняются команды:
+
+```bash
+python3 tools/update_bdwgc_bundle.py
+python3 tools/update_bdwgc_bundle.py --check
+```
+
+Обе команды скачивают pinned-архив Boehm GC и требуют доступа к сети. Тесты самого bundler'а запускаются командой `python3 -m unittest discover -s tools -p 'test_*.py' -v`.
 
 ### CLI компилятора
 

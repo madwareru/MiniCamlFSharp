@@ -71,6 +71,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <EmbeddedResource Include="Resources\GenC\bdwgc_bundle.inc" />
       <EmbeddedResource Include="Resources\GenC\std_prelude.txt" />
       <EmbeddedResource Include="Resources\GenC\std_epilogue.txt" />
       <EmbeddedResource Include="Resources\GenCSharp\csproj_template.txt" />
