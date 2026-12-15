@@ -14,7 +14,7 @@ module GenC =
 
     let f (p: Cmm.program_t) =
         let mutable text =
-            "#if (defined(__linux__) || defined(__GLIBC__) || defined(__GNU__)) && !defined(_GNU_SOURCE)\n#define _GNU_SOURCE 1\n#endif\n#define NO_EXECUTE_PERMISSION\n#define GC_ATTR_DEPRECATED\n"
+            "#if (defined(__linux__) || defined(__GLIBC__) || defined(__GNU__)) && !defined(_GNU_SOURCE)\n#define _GNU_SOURCE 1\n#endif\n#if defined(_WIN32) && !defined(DONT_USE_USER32_DLL)\n#define DONT_USE_USER32_DLL\n#endif\n#define NO_EXECUTE_PERMISSION\n#define GC_ATTR_DEPRECATED\n"
             + bdwgc_bundle
             + "#undef GC_ATTR_DEPRECATED\n#if defined(__clang__)\n#pragma clang fp contract(off)\n#elif defined(__GNUC__)\n#pragma GCC optimize (\"fp-contract=off\")\n#elif defined(_MSC_VER)\n#pragma fp_contract(off)\n#endif\n"
             + std_prelude
