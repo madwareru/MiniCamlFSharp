@@ -1,9 +1,31 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EditorState } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { ensureSyntaxTree } from "@codemirror/language";
-import { replaceDocument, isExternalChange } from "../src/editor.js";
+import { createEditorState, replaceDocument, isExternalChange } from "../src/editor.js";
 import { sexprLanguage } from "../src/sexprLanguage.js";
+
+test("editor is editable by default", () => {
+    const state = createEditorState("(fib 6)", { invokeMethodAsync() {} });
+
+    assert.equal(state.doc.toString(), "(fib 6)");
+    assert.equal(state.readOnly, false);
+    assert.equal(state.facet(EditorView.editable), true);
+});
+
+test("readonly editor prevents edits and sets its accessible label", () => {
+    const state = createEditorState(
+        "int main() { return 0; }",
+        { invokeMethodAsync() {} },
+        { readOnly: true, ariaLabel: "Сгенерированный код на C" },
+    );
+
+    assert.equal(state.readOnly, true);
+    assert.equal(state.facet(EditorView.editable), false);
+    assert.ok(state.facet(EditorView.contentAttributes).some(
+        attributes => attributes["aria-label"] === "Сгенерированный код на C"));
+});
 
 test("external replacement is annotated and ordinary edits are not", () => {
     const state = EditorState.create({ doc: "(fib 6)" });

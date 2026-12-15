@@ -97,7 +97,47 @@ export function isExternalChange(transaction) {
     return Boolean(transaction.annotation(externalChange));
 }
 
-export function createEditor(parent, value, callbacks) {
+export function createEditorState(value, callbacks, {
+    readOnly = false,
+    ariaLabel = "Исходный код программы",
+} = {}) {
+    return EditorState.create({
+        doc: value,
+        extensions: [
+            lineNumbers(),
+            highlightActiveLineGutter(),
+            highlightSpecialChars(),
+            history(),
+            drawSelection(),
+            EditorState.allowMultipleSelections.of(true),
+            EditorState.readOnly.of(readOnly),
+            EditorView.editable.of(!readOnly),
+            bracketMatching(),
+            sexprLanguage,
+            syntaxHighlighting(highlight),
+            highlightActiveLine(),
+            editorTheme,
+            EditorView.contentAttributes.of({ "aria-label": ariaLabel }),
+            EditorView.updateListener.of(update => {
+                if (update.docChanged && !update.transactions.some(isExternalChange))
+                    callbacks.invokeMethodAsync("OnDocumentChanged", update.state.doc.toString());
+            }),
+            keymap.of([
+                {
+                    key: "Mod-Enter",
+                    run: () => {
+                        callbacks.invokeMethodAsync("OnRunRequested");
+                        return true;
+                    },
+                },
+                ...defaultKeymap,
+                ...historyKeymap,
+            ]),
+        ],
+    });
+}
+
+export function createEditor(parent, value, callbacks, options) {
     let destroyed = false;
     const notify = (method, ...args) => {
         if (destroyed) return;
@@ -108,38 +148,7 @@ export function createEditor(parent, value, callbacks) {
 
     const view = new EditorView({
         parent,
-        state: EditorState.create({
-            doc: value,
-            extensions: [
-                lineNumbers(),
-                highlightActiveLineGutter(),
-                highlightSpecialChars(),
-                history(),
-                drawSelection(),
-                EditorState.allowMultipleSelections.of(true),
-                bracketMatching(),
-                sexprLanguage,
-                syntaxHighlighting(highlight),
-                highlightActiveLine(),
-                editorTheme,
-                EditorView.contentAttributes.of({ "aria-label": "Исходный код программы" }),
-                EditorView.updateListener.of(update => {
-                    if (update.docChanged && !update.transactions.some(isExternalChange))
-                        notify("OnDocumentChanged", update.state.doc.toString());
-                }),
-                keymap.of([
-                    {
-                        key: "Mod-Enter",
-                        run: () => {
-                            notify("OnRunRequested");
-                            return true;
-                        },
-                    },
-                    ...defaultKeymap,
-                    ...historyKeymap,
-                ]),
-            ],
-        }),
+        state: createEditorState(value, { invokeMethodAsync: notify }, options),
     });
 
     return {

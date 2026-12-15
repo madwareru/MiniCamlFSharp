@@ -1,0 +1,63 @@
+@page "/CCodeGeneration"
+
+<PageTitle>Генерация кода на C</PageTitle>
+
+<div class="container-fluid">
+    <h1>Генерация кода на C</h1>
+
+    <pre class="mermaid">
+        graph LR
+            A[Cmm] -->|GenC| B[Код на языке C]:::black
+        classDef black fill:#000000,stroke:#333,stroke-width:2px,color:white
+    </pre>
+
+    После преобразования в Cmm компилятор генерирует самодостаточную программу на C.
+    В начало файла добавляется runtime с представлением значений, кортежей, массивов
+    и замыканий, а также реализациями встроенных функций. За ним следуют функции
+    программы и точка входа min_caml_entry_point.
+    <br/><br/>
+
+    В данном демонстрационном окне можно ввести программу и посмотреть результат
+    генерации в C. Как и при использовании CLI, программа должна возвращать Unit.
+    Примеры для этой страницы загружаются из ресурсов тестов генерации C.
+    <br/><br/>
+
+    <div class="row" style="min-height: 75px">
+        <div class="col-md-10">
+            <select id="demoSelect" class="form-select" aria-label="Демонстрационный пример" @onchange="ChangeSelection">
+                <option value="">-- Выберите демонстрационный пример --</option>
+                @foreach (var (key, demoCaption) in DemoPrograms)
+                {
+                    <option value="@key">@demoCaption</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-outline-secondary"
+                    @onclick="ClearInput"
+                    style="min-width: 100%">Очистить</button>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <button class="btn btn-outline-primary"
+                    @onclick="Generate"
+                    style="min-width: 100%">Сгенерировать</button>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="row justify-content-center">Исходный текст:</div>
+            <CodeEditor @bind-Value="_srcText" />
+        </div>
+        <div class="col-md-6">
+            <div class="row justify-content-center">Сгенерированный код на C:</div>
+            <CodeEditor Value="@_generatedText"
+                        ReadOnly="true"
+                        AriaLabel="Сгенерированный код на C" />
+        </div>
+    </div>
+</div>
+<LocalMermaidRender Selector="pre.mermaid" />
