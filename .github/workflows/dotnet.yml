@@ -26,3 +26,25 @@ jobs:
       run: dotnet build --no-restore
     - name: Test
       run: dotnet test --no-build --verbosity normal
+    - name: Diagnose Mandelbrot output on Linux
+      if: failure()
+      shell: bash
+      run: |
+        cc --version
+        cd MiniCamlFSharpCore/bin/Debug/net8.0/GenCTests
+        cc mandelbrot_colored.c -O3 -o mandelbrot_O3
+        ./mandelbrot_O3 > mandelbrot_O3.ppm
+        cc mandelbrot_colored.c -O0 -o mandelbrot_O0
+        ./mandelbrot_O0 > mandelbrot_O0.ppm
+        cc mandelbrot_colored.c -O3 -ffp-contract=off -o mandelbrot_no_fma
+        ./mandelbrot_no_fma > mandelbrot_no_fma.ppm
+        cc mandelbrot_colored.c -O3 -fno-strict-aliasing -o mandelbrot_no_strict_alias
+        ./mandelbrot_no_strict_alias > mandelbrot_no_strict_alias.ppm
+    - name: Upload Mandelbrot diagnostics
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: mandelbrot-linux-diagnostics
+        path: MiniCamlFSharpCore/bin/Debug/net8.0/GenCTests/mandelbrot_*.ppm
+        if-no-files-found: ignore
+        retention-days: 1
