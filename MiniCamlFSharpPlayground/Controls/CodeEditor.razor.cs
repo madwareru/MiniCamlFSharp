@@ -11,6 +11,7 @@ public partial class CodeEditor : IAsyncDisposable
     [Parameter] public EventCallback RunRequested { get; set; }
     [Parameter] public bool ReadOnly { get; set; }
     [Parameter] public string AriaLabel { get; set; } = "Исходный код программы";
+    [Parameter] public string Language { get; set; } = "sexpr";
 
     private ElementReference _host;
     private IJSObjectReference? _module;
@@ -25,7 +26,7 @@ public partial class CodeEditor : IAsyncDisposable
         _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/editor.bundle.js");
         _callbacks = DotNetObjectReference.Create(this);
         _editor = await _module.InvokeAsync<IJSObjectReference>(
-            "createEditor", _host, Value, _callbacks, new { readOnly = ReadOnly, ariaLabel = AriaLabel });
+            "createEditor", _host, Value, _callbacks, new { readOnly = ReadOnly, ariaLabel = AriaLabel, language = Language });
         _editorValue = Value;
     }
 

@@ -8,6 +8,35 @@ namespace MiniCamlFSharpPlayground.Pages;
 
 public partial class CCodeGeneration
 {
+    private const string ValueTypeDefinition =
+        """
+        typedef enum min_caml_tag {
+            UNIT_TAG,
+            INT_TAG,
+            FLOAT_TAG,
+            MEMORY_TAG,
+            FUNCTION_PTR_TAG
+        } tag_t;
+        typedef enum min_caml_unit { UNIT } u_t;
+
+        struct min_caml_value;
+        typedef struct min_caml_memory {
+            struct min_caml_value * v;
+            int64_t length;
+        } mem_t;
+
+        typedef struct min_caml_value {
+            tag_t tag;
+            union {
+                u_t u;
+                int64_t i;
+                double f;
+                mem_t m;
+                void* f_ptr;
+            };
+        } v_t;
+        """;
+
     private static readonly (string Key, string Caption)[] DemoPrograms =
     {
         ("tst1", "Факториал, функция как значение"),

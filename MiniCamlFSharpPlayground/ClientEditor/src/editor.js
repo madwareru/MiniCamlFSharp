@@ -15,6 +15,7 @@ import {
     lineNumbers,
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
+import { cpp } from "@codemirror/lang-cpp";
 import { sexprLanguage } from "./sexprLanguage.js";
 
 const externalChange = Annotation.define();
@@ -100,6 +101,7 @@ export function isExternalChange(transaction) {
 export function createEditorState(value, callbacks, {
     readOnly = false,
     ariaLabel = "Исходный код программы",
+    language = "sexpr",
 } = {}) {
     return EditorState.create({
         doc: value,
@@ -113,7 +115,7 @@ export function createEditorState(value, callbacks, {
             EditorState.readOnly.of(readOnly),
             EditorView.editable.of(!readOnly),
             bracketMatching(),
-            sexprLanguage,
+            language === "c" ? cpp() : sexprLanguage,
             syntaxHighlighting(highlight),
             highlightActiveLine(),
             editorTheme,

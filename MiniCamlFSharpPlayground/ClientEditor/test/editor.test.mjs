@@ -53,3 +53,17 @@ test("S-expression language distinguishes educational tokens", () => {
     for (const expected of ["keyword", "bool", "number", "comment", "bracket"])
         assert.ok(names.includes(expected), `missing ${expected} in ${names.join(", ")}`);
 });
+
+test("C language parses enum definitions", () => {
+    const state = createEditorState(
+        "typedef enum min_caml_tag { UNIT_TAG } tag_t;",
+        { invokeMethodAsync() {} },
+        { language: "c" },
+    );
+    const tree = ensureSyntaxTree(state, state.doc.length, 1000);
+
+    assert.ok(tree);
+    const names = [];
+    tree.iterate({ enter: node => names.push(node.name) });
+    assert.ok(names.includes("EnumSpecifier"), `missing EnumSpecifier in ${names.join(", ")}`);
+});
