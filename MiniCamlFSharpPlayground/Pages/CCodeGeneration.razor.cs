@@ -52,6 +52,9 @@ public partial class CCodeGeneration
                     100,
                     Typing.program_output_typing_rule_t.ProgramShouldReturnUnit);
                 var program = GenShared.pre_gen(input, settings);
-                return GenC.f(program);
+                var generated = GenC.f(program);
+                var stdPrelude = ResourceUtility.read_resource_as_text("GenC.std_prelude.txt");
+                return "/* bundled garbage collector library */\n/* standard library definitions */\n"
+                    + generated[(generated.IndexOf(stdPrelude, StringComparison.Ordinal) + stdPrelude.Length)..];
             });
 }
